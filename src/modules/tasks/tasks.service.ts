@@ -1,3 +1,4 @@
+import { CapacityService } from '../capacity/capacity.service';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository, Brackets } from 'typeorm';
@@ -60,6 +61,7 @@ export class TasksService {
 
     private readonly activityService: ActivityService,
     private readonly notificationsService: NotificationsService,
+    private readonly capacity: CapacityService,
   ) {}
 
   async getTaskTypes() {
@@ -158,6 +160,7 @@ export class TasksService {
       ? await this.resolveParentTask(projectId, dto.parentTaskId)
       : null;
 
+    this.capacity.validate(dto);
     try {
       const savedTask = await this.dataSource.transaction(async (manager) => {
         await this.lockProjectTaskOrdering(manager, project.id);
@@ -184,11 +187,14 @@ export class TasksService {
           reporter,
           assignee: assignee || undefined,
           parentTask: parentTask || undefined,
+          startDate: dto.startDate ?? null,
+          remainingHours: dto.remainingHours ?? null,
           dueDate: dto.dueDate || undefined,
           estimatedHours: dto.estimatedHours,
           position: Number(positionResult?.maxPosition ?? -1) + 1,
         });
 
+        if (assignee && status.code !== 'done') await this.capacity.check(assignee.id, task, undefined, dto.allowOverload, manager);
         const saved = await manager.save(Task, task);
 
         await this.activityService.log(
@@ -450,6 +456,8 @@ export class TasksService {
       taskCode: task.taskCode,
       title: task.title,
       description: task.description,
+      startDate: task.startDate,
+      remainingHours: task.remainingHours,
       dueDate: task.dueDate,
       estimatedHours: task.estimatedHours,
       position: task.position,
@@ -552,7 +560,7 @@ export class TasksService {
       dto.assigneeUserId === undefined &&
       dto.parentTaskId === undefined &&
       dto.dueDate === undefined &&
-      dto.estimatedHours === undefined
+      dto.estimatedHours === undefined && dto.startDate === undefined && dto.remainingHours === undefined
     ) {
       throw AppErrors.task.taskUpdatePayloadEmpty();
     }
@@ -708,8 +716,20 @@ export class TasksService {
       }
     }
 
+    for (const field of ['startDate', 'remainingHours'] as const) {
+      if (dto[field] !== undefined && dto[field] !== task[field]) {
+        changes.push({fieldName:field,oldValue:task[field]==null?null:String(task[field]),newValue:dto[field]==null?null:String(dto[field])});
+        if (field === 'startDate') task.startDate = dto.startDate ?? null;
+        else task.remainingHours = dto.remainingHours ?? null;
+      }
+    }
+    this.capacity.validate(task);
     try {
       const updatedTask = await this.dataSource.transaction(async (manager) => {
+        const current = await manager.getRepository(Task).findOne({where:{id:task.id},lock:{mode:'pessimistic_write'}});
+        if (!current || current.updatedAt.getTime() !== task.updatedAt.getTime()) throw new AppException({statusCode:409,error:'TASK_CHANGED',message:'Task changed. Refresh before saving.'});
+        if (task.assignee && task.status.code !== 'done' && changes.some(c=>['assignee','startDate','dueDate','estimatedHours','remainingHours'].includes(c.fieldName)))
+          await this.capacity.check(task.assignee.id,task,task.id,dto.allowOverload,manager);
         const savedTask = await manager.save(Task, task);
 
         if (changes.length > 0) {
@@ -836,7 +856,7 @@ export class TasksService {
           .leftJoinAndSelect('task.boardColumn', 'boardColumn')
           .where('task.id = :taskId', { taskId })
           .andWhere('project.id = :projectId', { projectId })
-          .setLock('pessimistic_write')
+          .setLock('pessimistic_write', undefined, ['task'])
           .getOne();
 
         if (!task) throw AppErrors.task.taskNotFound();
@@ -987,6 +1007,13 @@ export class TasksService {
         throw error;
       }
 
+      console.error('TASK_MOVE_FAILED', {
+        projectId,
+        taskId,
+        statusId,
+        requestedTargetIndex,
+        error,
+      });
       throw AppErrors.task.taskStatusUpdateFailed();
     }
   }

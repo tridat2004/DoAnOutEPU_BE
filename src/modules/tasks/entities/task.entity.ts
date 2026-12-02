@@ -86,6 +86,12 @@ export class Task extends BaseEntity {
   @OneToMany(() => Task, (task) => task.parentTask)
   children!: Task[];
 
+  @Column({ name: 'start_date', type: 'date', nullable: true })
+  startDate!: string | null;
+
+  @Column({ name: 'remaining_hours', type: 'int', nullable: true })
+  remainingHours!: number | null;
+
   @Column({ name: 'due_date', type: 'date', nullable: true })
   dueDate!: string | null;
 

@@ -1,3 +1,10 @@
+import { CapacityModule } from '../capacity/capacity.module';
+import { TaskSkillsController } from './task-skills.controller';
+import { TaskSkillsService } from './task-skills.service';
+import { TalentModule } from '../talent/talent.module';
+import { ProjectDraftController } from './project-draft.controller';
+import { ProjectDraftService } from './project-draft.service';
+import { RecommendationService } from './recommendation.service';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { HttpModule } from '@nestjs/axios';
@@ -23,7 +30,8 @@ import { AiProjectRiskController } from './ai-project-risk.controller';
 import { TaskComment } from '../tasks/entities/task-comment.entity';
 import { TaskHistory } from '../tasks/entities/task-history.entity';
 @Module({
-  imports: [
+  imports: [CapacityModule,
+    TalentModule,
     HttpModule,
     TasksModule,
     NotificationsModule,
@@ -42,8 +50,8 @@ import { TaskHistory } from '../tasks/entities/task-history.entity';
       TaskHistory,
     ]),
   ],
-  controllers: [AiAssignmentController, AiRecommendationController, AiProjectSummaryController, AiProjectRiskController],
-  providers: [AiAssignmentService],
+  controllers: [TaskSkillsController, ProjectDraftController, AiAssignmentController, AiRecommendationController, AiProjectSummaryController, AiProjectRiskController],
+  providers: [TaskSkillsService, ProjectDraftService, AiAssignmentService, RecommendationService],
   exports: [AiAssignmentService, TypeOrmModule],
 })
 export class AiAssignmentModule {}

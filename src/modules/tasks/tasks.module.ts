@@ -1,3 +1,4 @@
+import { CapacityModule } from '../capacity/capacity.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
@@ -29,7 +30,7 @@ import { TaskAttachmentsService } from './task-attachments.service';
 import { BoardColumn } from '../board/entities/board-column.entity';
 
 @Module({
-  imports: [
+  imports: [CapacityModule,
     NotificationsModule,
     ActivityModule,
     TypeOrmModule.forFeature([

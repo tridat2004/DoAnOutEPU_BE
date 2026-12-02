@@ -1,3 +1,4 @@
+import { IsBoolean, Max } from 'class-validator';
 import {
   IsInt,
   IsDateString,
@@ -10,6 +11,10 @@ import {
 } from 'class-validator';
 
 export class CreateTaskDto {
+  @IsOptional() @IsDateString() startDate?: string | null;
+  @IsOptional() @IsInt() @Min(0) @Max(100000) remainingHours?: number | null;
+  @IsOptional() @IsBoolean() allowOverload?: boolean;
+
   @IsString({ message: 'Tieu de task phai la chuoi' })
   @IsNotEmpty({ message: 'Tieu de task khong duoc de trong' })
   @MaxLength(255, { message: 'Tieu de task toi da 255 ky tu' })

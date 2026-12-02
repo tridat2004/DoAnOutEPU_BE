@@ -1,5 +1,5 @@
-import { Controller, Param, Post } from '@nestjs/common';
-import { AiAssignmentService } from './ai-assignment.service';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { RecommendationService, AssignRecommendationDto } from './recommendation.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { RequireProjectPermissions } from '../auth/decorators/project-permissions.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -7,14 +7,14 @@ import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interfa
 @Controller('projects/:projectId/tasks/:taskId/ai')
 export class AiRecommendationController {
   constructor(
-    private readonly aiAssignmentService: AiAssignmentService,
+    private readonly aiAssignmentService: RecommendationService,
   ) {}
 
   @RequireProjectPermissions('task.assign')
   @Post('recommend')
   recommendAssignee(
-    @Param('projectId') projectId: string,
-    @Param('taskId') taskId: string,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('taskId', ParseUUIDPipe) taskId: string,
     @CurrentUser() currentUser: AuthenticatedUser,
   ) {
     return this.aiAssignmentService.recommendAssignee(
@@ -22,5 +22,16 @@ export class AiRecommendationController {
       taskId,
       currentUser,
     );
+  }
+
+  @RequireProjectPermissions('task.assign')
+  @Get('recommendations/latest')
+  latest(@Param('projectId', ParseUUIDPipe) projectId: string, @Param('taskId', ParseUUIDPipe) taskId: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.aiAssignmentService.latest(projectId, taskId, user);
+  }
+  @RequireProjectPermissions('task.assign')
+  @Post('assign')
+  assign(@Param('projectId', ParseUUIDPipe) projectId: string, @Param('taskId', ParseUUIDPipe) taskId: string, @Body() dto: AssignRecommendationDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.aiAssignmentService.assign(projectId, taskId, dto, user);
   }
 }

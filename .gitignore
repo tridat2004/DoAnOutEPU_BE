@@ -4,3 +4,5 @@ dist
 coverage
 *.log
 uploads
+# Local database recovery copies
+.local-backups/

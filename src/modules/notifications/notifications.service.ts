@@ -52,8 +52,12 @@ export class NotificationsService {
     async createAndPush(userId: string, input: CreateNotificationInput) {
         const saved = await this.createNotification(userId, input);
 
+        return this.pushSavedNotification(saved.id);
+    }
+
+    async pushSavedNotification(notificationId: string) {
         const reloaded = await this.notificationRepository.findOne({
-            where: { id: saved.id },
+            where: { id: notificationId },
             relations: { user: true },
         });
 
@@ -62,7 +66,7 @@ export class NotificationsService {
         }
 
         const payload = this.serializeNotification(reloaded);
-
+        const userId = reloaded.user.id;
         this.notificationsGateway.pushToUser(userId, payload);
 
         const unreadCount = await this.getUnreadCountValue(userId);

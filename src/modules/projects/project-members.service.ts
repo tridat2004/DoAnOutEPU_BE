@@ -165,7 +165,7 @@ export class ProjectMembersService {
       },
 
       relations: {
-        user: true,
+        user: { userSkills: true },
         role: true
       },
       order: {
@@ -183,6 +183,7 @@ export class ProjectMembersService {
           fullName: member.user.fullName,
           avatarUrl: member.user.avatarUrl,
           isActive: member.user.isActive,
+          skills: (member.user.userSkills || []).map(s => ({ id: s.id, skillName: s.skillName, level: Math.max(1, Math.min(5, Math.round(s.levelScore / 20))) })),
         },
         role: {
           id: member.role.id,

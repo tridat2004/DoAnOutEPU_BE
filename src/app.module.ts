@@ -1,3 +1,4 @@
+import { TalentModule } from './modules/talent/talent.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { createDatabaseOptions } from './database/database.config';
@@ -18,6 +19,7 @@ import { HealthController } from './health.controller';
       ...createDatabaseOptions(),
       autoLoadEntities: false,
     }),
+    TalentModule,
     UsersModule,
     AuthModule,
     ProjectsModule,

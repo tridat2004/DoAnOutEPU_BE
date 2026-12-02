@@ -257,7 +257,8 @@ async function removeOrphanTaskStatuses(manager: EntityManager) {
   `);
 }
 
-async function seed() {
+export async function seed(target = dataSource) {
+  const dataSource = target;
   if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== 'true') {
     throw new Error('Refusing to seed demo accounts in production without ALLOW_DEMO_SEED=true');
   }
@@ -269,7 +270,7 @@ async function seed() {
     );
   }
 
-  await dataSource.initialize();
+  if (!dataSource.isInitialized) await dataSource.initialize();
   await dataSource.transaction(async (manager) => {
     await seedRolesAndPermissions(manager);
     await seedAccountsAndProject(manager, password);
@@ -279,7 +280,7 @@ async function seed() {
   process.stdout.write('Seed completed: roles, permissions, demo project and role accounts\n');
 }
 
-seed()
+if (require.main === module) seed()
   .catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(`Seed failed: ${message}\n`);

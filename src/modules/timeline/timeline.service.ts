@@ -31,6 +31,7 @@ export class TimelineService {
     }
 
     const statuses = await this.taskStatusRepository.find({
+      where: { boardColumns: { board: { project: { id: projectId } } } },
       order: {
         position: 'ASC',
         createdAt: 'ASC',
@@ -74,7 +75,7 @@ export class TimelineService {
           id: task.id,
           taskCode: task.taskCode,
           title: task.title,
-          startDate: task.createdAt,
+          startDate: task.startDate ?? task.createdAt,
           dueDate: task.dueDate,
           estimatedHours: task.estimatedHours,
           position: task.position,
