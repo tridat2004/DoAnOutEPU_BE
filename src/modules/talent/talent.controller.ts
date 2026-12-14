@@ -2,6 +2,8 @@ import { DirectoryQueryDto } from './directory.dto';
 ﻿import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
+import { SystemRoles } from '../auth/decorators/system-roles.decorator';
+import { SystemRole } from '../auth/constants/system-role.constant';
 import { RequireProjectPermissions } from '../auth/decorators/project-permissions.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { successPaginationResponse, successResponse } from '../../common/response';
@@ -20,7 +22,8 @@ export class TalentController {
   @Get('users/me/profile') async profile(@CurrentUser() user:AuthenticatedUser) { return ok(await this.talent.profile(user.id)); }
   @Patch('users/me/profile') async save(@CurrentUser() user:AuthenticatedUser,@Body() dto:SaveProfileDto) { return ok(await this.talent.save(user.id,dto,user)); }
   @Get('skills') async catalog() { return ok(await this.talent.catalog()); }
-  @Post('skills') async newSkill(@Body() dto:NewSkillDto) { return ok(await this.talent.createSkill(dto)); }
+  // Only admins grow the shared skill catalog; users pick from it.
+  @SystemRoles(SystemRole.ADMIN) @Post('skills') async newSkill(@Body() dto:NewSkillDto) { return ok(await this.talent.createSkill(dto)); }
   @RequireProjectPermissions('project.manage_members') @Get('projects/:projectId/member-candidates')
   async candidates(@Param('projectId',ParseUUIDPipe) id:string,@Query() query:CandidateSearchDto,@CurrentUser() user:AuthenticatedUser) { return ok(await this.talent.candidates(id,query.keyword ?? '',user)); }
   @RequireProjectPermissions('project.manage_members') @Post('projects/:projectId/invitations')

@@ -1,3 +1,4 @@
+import { archivedPermissions } from '../../common/guards/archived-project';
 import { Injectable } from '@nestjs/common';
 import { Brackets, DataSource, In, Repository } from 'typeorm';
 import { Project } from './entities/project.entity';
@@ -223,6 +224,11 @@ export class ProjectsService {
         : (membership?.role.rolePermissions ?? [])
             .map((rolePermission) => rolePermission.permission.code)
             .sort();
+    // Non-admins only keep their view permissions while the project is archived (read-only).
+    const effectivePermissions =
+      project.archivedAt && currentUser.systemRole !== SystemRole.ADMIN
+        ? archivedPermissions(myPermissions)
+        : myPermissions;
 
     return successResponse({
       message: 'Get project detail successfully',
@@ -254,7 +260,7 @@ export class ProjectsService {
               code: 'system_admin',
               name: 'System Admin',
             },
-        myPermissions,
+        myPermissions: effectivePermissions,
       },
     });
   }
@@ -595,7 +601,7 @@ export class ProjectsService {
         .leftJoinAndSelect('project.owner', 'owner')
         .leftJoinAndSelect('project.deletedBy', 'deletedBy')
         .where('project.deleted_at IS NOT NULL')
-        .orderBy('project.deleted_at', 'DESC')
+        .orderBy('project.deletedAt', 'DESC')
         .skip((page - 1) * limit)
         .take(limit);
 

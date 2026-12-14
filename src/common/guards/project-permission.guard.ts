@@ -6,6 +6,7 @@ import { AppErrors } from '../exceptions/exception';
 import { PROJECT_PERMISSIONS_KEY } from '../../modules/auth/constants/auth.constants';
 import { ProjectMembersService } from '../../modules/projects/project-members.service';
 import { SystemRole } from '../../modules/auth/constants/system-role.constant';
+import { blockedByArchive } from './archived-project';
 
 @Injectable()
 export class ProjectPermissionGuard implements CanActivate {
@@ -57,6 +58,14 @@ export class ProjectPermissionGuard implements CanActivate {
 
     if (!hasAllPermissions) {
       throw AppErrors.project.permissionDenied();
+    }
+
+    // Archived projects are read-only; only system admins (returned above) may change them.
+    if (
+      projectMember.project?.archivedAt &&
+      blockedByArchive(request.method, requiredPermissions)
+    ) {
+      throw AppErrors.project.projectArchived();
     }
 
     return true;

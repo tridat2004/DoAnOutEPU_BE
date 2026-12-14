@@ -182,6 +182,11 @@ export const APP_ERROR_DEFINITIONS = {
       error: 'PROJECT_KEY_ALREADY_EXISTS',
       message: 'Project key da ton tai',
     },
+    projectArchived: {
+      statusCode: HttpStatus.FORBIDDEN,
+      error: 'PROJECT_ARCHIVED',
+      message: 'Project da luu tru chi duoc xem; chi admin moi duoc chinh sua',
+    },
     projectNotFound: {
       statusCode: HttpStatus.NOT_FOUND,
       error: 'PROJECT_NOT_FOUND',
@@ -562,6 +567,52 @@ export const APP_ERROR_DEFINITIONS = {
       message: 'Ket qua task risk AI khong hop le',
     },
   },
+  skillImport: {
+    notConfigured: {
+      statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+      error: 'SKILL_IMPORT_NOT_CONFIGURED',
+      message: 'AI skill import is not available. You can add skills manually.',
+    },
+    unavailable: {
+      statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+      error: 'SKILL_IMPORT_UNAVAILABLE',
+      message: 'AI skill import is unavailable. You can add skills manually.',
+    },
+    busy: {
+      statusCode: HttpStatus.TOO_MANY_REQUESTS,
+      error: 'SKILL_IMPORT_BUSY',
+      message: 'AI skill import is busy. Try again later.',
+    },
+    timeout: {
+      statusCode: HttpStatus.GATEWAY_TIMEOUT,
+      error: 'SKILL_IMPORT_TIMEOUT',
+      message: 'Skill import timed out. Try a shorter CV or paste the text instead.',
+    },
+    invalidResult: {
+      statusCode: HttpStatus.BAD_GATEWAY,
+      error: 'SKILL_IMPORT_INVALID_RESULT',
+      message: 'AI returned unusable suggestions. Try again or add skills manually.',
+    },
+    invalidFile: {
+      statusCode: HttpStatus.BAD_REQUEST,
+      error: 'SKILL_IMPORT_INVALID_FILE',
+      message: 'Choose a PDF, DOCX or TXT file up to 5 MB.',
+    },
+    unreadableCv: {
+      statusCode: HttpStatus.BAD_REQUEST,
+      error: 'SKILL_IMPORT_UNREADABLE_CV',
+      message: 'Unable to read this CV. Paste the text instead.',
+    },
+  },
+  sprintAgent: {
+    notConfigured: { statusCode: HttpStatus.SERVICE_UNAVAILABLE, error: 'SPRINT_AGENT_NOT_CONFIGURED', message: 'The AI planning agent is not configured.' },
+    unavailable: { statusCode: HttpStatus.SERVICE_UNAVAILABLE, error: 'SPRINT_AGENT_UNAVAILABLE', message: 'The AI planning agent is unavailable. Try again later.' },
+    busy: { statusCode: HttpStatus.TOO_MANY_REQUESTS, error: 'SPRINT_AGENT_BUSY', message: 'The AI planning agent is busy. Try again in a minute.' },
+    timeout: { statusCode: HttpStatus.GATEWAY_TIMEOUT, error: 'SPRINT_AGENT_TIMEOUT', message: 'The AI planning agent took too long. Try fewer tasks.' },
+    invalidResult: { statusCode: HttpStatus.BAD_GATEWAY, error: 'SPRINT_AGENT_INVALID_RESULT', message: 'The AI planning agent returned an unusable plan. Try again.' },
+    noTasks: { statusCode: HttpStatus.BAD_REQUEST, error: 'SPRINT_AGENT_NO_TASKS', message: 'Choose at least one open task in this project.' },
+    noMembers: { statusCode: HttpStatus.BAD_REQUEST, error: 'SPRINT_AGENT_NO_MEMBERS', message: 'This project has no active members who can take tasks.' },
+  },
   notification: {
     notificationNotFound: {
       statusCode: HttpStatus.NOT_FOUND,
@@ -699,6 +750,7 @@ export const AppErrors = {
     projectIdMissing: () => new AppException(APP_ERROR_DEFINITIONS.project.projectIdMissing),
     membershipRequired: () => new AppException(APP_ERROR_DEFINITIONS.project.membershipRequired),
     permissionDenied: () => new AppException(APP_ERROR_DEFINITIONS.project.permissionDenied),
+    projectArchived: () => new AppException(APP_ERROR_DEFINITIONS.project.projectArchived),
 
     projectKeyAlreadyExists: () =>
       new AppException(APP_ERROR_DEFINITIONS.project.projectKeyAlreadyExists),
@@ -838,6 +890,26 @@ export const AppErrors = {
       new AppException(APP_ERROR_DEFINITIONS.aiAssignment.taskRiskFailed),
     taskRiskInvalid: () =>
       new AppException(APP_ERROR_DEFINITIONS.aiAssignment.taskRiskInvalid),
+  },
+  skillImport: {
+    notConfigured: () => new AppException(APP_ERROR_DEFINITIONS.skillImport.notConfigured),
+    unavailable: () => new AppException(APP_ERROR_DEFINITIONS.skillImport.unavailable),
+    busy: () => new AppException(APP_ERROR_DEFINITIONS.skillImport.busy),
+    timeout: () => new AppException(APP_ERROR_DEFINITIONS.skillImport.timeout),
+    invalidResult: () => new AppException(APP_ERROR_DEFINITIONS.skillImport.invalidResult),
+    invalidFile: () => new AppException(APP_ERROR_DEFINITIONS.skillImport.invalidFile),
+    /** `message` must come from a server-side allowlist, never from upstream text. */
+    unreadableCv: (message?: string) =>
+      new AppException(APP_ERROR_DEFINITIONS.skillImport.unreadableCv, { message }),
+  },
+  sprintAgent: {
+    notConfigured: () => new AppException(APP_ERROR_DEFINITIONS.sprintAgent.notConfigured),
+    unavailable: () => new AppException(APP_ERROR_DEFINITIONS.sprintAgent.unavailable),
+    busy: () => new AppException(APP_ERROR_DEFINITIONS.sprintAgent.busy),
+    timeout: () => new AppException(APP_ERROR_DEFINITIONS.sprintAgent.timeout),
+    invalidResult: () => new AppException(APP_ERROR_DEFINITIONS.sprintAgent.invalidResult),
+    noTasks: () => new AppException(APP_ERROR_DEFINITIONS.sprintAgent.noTasks),
+    noMembers: () => new AppException(APP_ERROR_DEFINITIONS.sprintAgent.noMembers),
   },
   notification: {
     notificationNotFound: () =>

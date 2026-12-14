@@ -19,7 +19,7 @@ function nextWeekday(date:string) {
   while([0,6].includes(new Date(at).getUTCDay()))at+=DAY;
   return new Date(at).toISOString().slice(0,10);
 }
-function allocation(work:ScheduledWork,today:string) {
+export function allocation(work:ScheduledWork,today=todayInVietnam()) {
   const effort=work.remainingHours ?? work.estimatedHours;
   if(effort===0)return {days:[] as string[],hours:0,known:true};
   if(!isDate(work.startDate)||!isDate(work.dueDate)||work.dueDate<work.startDate||effort==null||!Number.isFinite(effort)||effort<0)
@@ -63,3 +63,10 @@ export function forecast(weeklyHours:number,work:ScheduledWork[],start:string|nu
     overloadHours:round(excess),overbookedDays:overDays,overlappingTasks:overlaps,unknownTasks:unknown,peakDailyHours:round(peak)};
 }
 export type CapacityForecast=ReturnType<typeof forecast>;
+/** Existing hours per working day in [start,end] (missing/unknown schedules contribute nothing). */
+export function dailyLoad(work:ScheduledWork[],start:string,end:string,today=todayInVietnam()):Record<string,number> {
+  const days=weekdays(start<today?today:start,end<today?nextWeekday(today):end);
+  const slots:Record<string,number>=Object.fromEntries(days.map(d=>[d,0]));
+  for(const task of work){const a=allocation(task,today);for(const d of a.days)if(d in slots)slots[d]=round(slots[d]+a.hours);}
+  return slots;
+}

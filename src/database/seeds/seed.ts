@@ -46,7 +46,7 @@ const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'task.update',
     'task.delete',
     'task.comment',
-    'task.assign',
+    // No task.assign: AI assignee suggestions/assignment are for managers. Members assign manually via task.update.
   ],
   viewer: ['project.view', 'task.view'],
 };

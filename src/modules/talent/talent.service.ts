@@ -38,6 +38,10 @@ export class TalentService {
   catalog(): Promise<CatalogSkill[]> {
     return this.db.query(`SELECT s.*, COALESCE(array_agg(a.alias) FILTER (WHERE a.alias IS NOT NULL),'{}') AS aliases FROM skills s LEFT JOIN skill_aliases a ON a.skill_id=s.id GROUP BY s.id ORDER BY s.name`);
   }
+  async findCatalogSkill(name: string): Promise<CatalogSkill | null> {
+    const [skill] = await this.db.query('SELECT s.* FROM skills s JOIN skill_aliases a ON a.skill_id=s.id WHERE a.alias=$1 LIMIT 1',[name.toLowerCase()]);
+    return skill ?? null;
+  }
   async createSkill(dto: NewSkillDto) {
     return this.db.transaction(async tx => {
       const [existing] = await tx.query('SELECT s.* FROM skills s JOIN skill_aliases a ON a.skill_id=s.id WHERE a.alias=$1',[dto.name.toLowerCase()]);
@@ -95,7 +99,11 @@ export class TalentService {
     if(operation!=='create' && !current) throw new NotFoundException('Skill not found');
     const name=(dto.skillName ?? current?.skillName)?.trim();
     if(operation!=='delete' && !name) throw new BadRequestException('Skill name is required');
-    const catalog=operation==='delete'?null:await this.createSkill({name:name!,category:'Other'});
+    // Non-admins may only use skills already in the catalog (POST /skills is admin-only too).
+    const catalog=operation==='delete'?null:actor.systemRole==='ADMIN'
+      ?await this.createSkill({name:name!,category:'Other'})
+      :await this.findCatalogSkill(name!);
+    if(operation!=='delete' && !catalog) throw new BadRequestException('Skill is not in the catalog. Ask an admin to add it.');
     const skills=profile.skills.filter(s=>s.id!==skillId).map(s=>({skillId:s.skillId,level:s.level}));
     if(catalog) skills.push({skillId:catalog.id,level:Math.max(1,Math.round((dto.levelScore ?? current?.levelScore ?? 60)/20))});
     return this.save(userId,{...profile,skills},actor);

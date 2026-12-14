@@ -1,5 +1,7 @@
 import { CapacityModule } from '../capacity/capacity.module';
 import { TaskSkillsController } from './task-skills.controller';
+import { SprintPlanController } from './sprint-plan.controller';
+import { SprintPlanService } from './sprint-plan.service';
 import { TaskSkillsService } from './task-skills.service';
 import { TalentModule } from '../talent/talent.module';
 import { ProjectDraftController } from './project-draft.controller';
@@ -50,8 +52,8 @@ import { TaskHistory } from '../tasks/entities/task-history.entity';
       TaskHistory,
     ]),
   ],
-  controllers: [TaskSkillsController, ProjectDraftController, AiAssignmentController, AiRecommendationController, AiProjectSummaryController, AiProjectRiskController],
-  providers: [TaskSkillsService, ProjectDraftService, AiAssignmentService, RecommendationService],
+  controllers: [TaskSkillsController, ProjectDraftController, AiAssignmentController, AiRecommendationController, AiProjectSummaryController, AiProjectRiskController, SprintPlanController],
+  providers: [SprintPlanService, TaskSkillsService, ProjectDraftService, AiAssignmentService, RecommendationService],
   exports: [AiAssignmentService, TypeOrmModule],
 })
 export class AiAssignmentModule {}

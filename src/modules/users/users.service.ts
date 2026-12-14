@@ -55,10 +55,11 @@ export class UsersService {
     return this.userRepository.count();
   }
 
-  async findAll(query: ListUsersDto) {
+  /** Non-admins only see active accounts and no account-status/role fields. */
+  async findAll(query: ListUsersDto, isAdmin = false) {
     const keyword = query.keyword?.trim();
     const limit = query.limit ?? 20;
-    const onlyActive = query.onlyActive ?? true;
+    const onlyActive = isAdmin ? (query.onlyActive ?? true) : true;
 
     try {
       const qb = this.userRepository
@@ -117,8 +118,7 @@ export class UsersService {
           username: user.username,
           fullName: user.fullName,
           avatarUrl: user.avatarUrl,
-          isActive: user.isActive,
-          systemRole: user.systemRole,
+          ...(isAdmin && { isActive: user.isActive, systemRole: user.systemRole }),
         })),
       });
     } catch {

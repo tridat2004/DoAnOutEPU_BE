@@ -399,7 +399,7 @@ export class TasksService {
         .leftJoinAndSelect('task.deletedBy', 'deletedBy')
         .where('project.id = :projectId', { projectId })
         .andWhere('task.deleted_at IS NOT NULL')
-        .orderBy('task.deleted_at', 'DESC')
+        .orderBy('task.deletedAt', 'DESC')
         .skip((page - 1) * limit)
         .take(limit);
 

@@ -55,7 +55,7 @@ export class TaskSkillsService {
   }
   async save(projectId:string,taskId:string,userId:string,dto:SaveTaskSkillsDto) {
     return this.db.transaction(async tx=>{
-      await this.authorize(tx,projectId,userId,['task.update']);
+      await this.authorize(tx,projectId,userId,['task.assign']);
       const task=await this.task(tx,projectId,taskId,true);
       const current=await this.readState(tx,taskId,task);
       if(current.contentVersion!==dto.contentVersion || current.revision!==dto.revision)
@@ -71,7 +71,7 @@ export class TaskSkillsService {
     });
   }
   async suggest(projectId:string,taskId:string,userId:string,dto:SuggestTaskSkillsDto) {
-    await this.authorize(this.db.manager,projectId,userId,['task.update']);
+    await this.authorize(this.db.manager,projectId,userId,['task.assign']);
     const task=await this.task(this.db.manager,projectId,taskId);
     if(contentVersion(task)!==dto.contentVersion) throw new ConflictException('Task changed. Reload before requesting skills.');
     const catalog=await this.talent.catalog();
@@ -94,7 +94,7 @@ export class TaskSkillsService {
         skills=validateSuggestions(response.data,catalog);
       }
       return await this.db.transaction(async tx=>{
-        await this.authorize(tx,projectId,userId,['task.update']);
+        await this.authorize(tx,projectId,userId,['task.assign']);
         const fresh=await this.task(tx,projectId,taskId,true);
         if(contentVersion(fresh)!==dto.contentVersion) throw new ConflictException('Task changed during analysis. Please try again.');
         await tx.query(`INSERT INTO task_skill_state(task_id,suggestions_key,suggestions_json) VALUES($1,$2,$3)

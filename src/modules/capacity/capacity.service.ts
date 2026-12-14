@@ -1,4 +1,4 @@
-﻿import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { createHash } from 'crypto';
 import { AppException } from '../../common/exceptions/exception';
@@ -20,13 +20,17 @@ export class CapacityService {
   if(work.dueDate!=null&&!isDate(work.dueDate))throw new BadRequestException('Due date must be YYYY-MM-DD');
   if(work.startDate&&work.dueDate&&work.startDate>work.dueDate)throw new BadRequestException('Due date must be on or after start date');
  }
+ /** Open, scheduled-or-not work assigned to these users across all active projects. */
+ openWork(userIds:string[],excludeTaskIds:string[]=[],tx=this.db.manager):Promise<(ScheduledWork&{userId:string})[]>{
+  return tx.query(`SELECT t.assignee_user_id AS "userId",t.start_date::text AS "startDate",t.due_date::text AS "dueDate",t.remaining_hours AS "remainingHours",t.estimated_hours AS "estimatedHours"
+    FROM tasks t JOIN projects p ON p.id=t.project_id JOIN task_statuses s ON s.id=t.status_id
+    WHERE t.assignee_user_id=ANY($1::uuid[]) AND NOT (t.id=ANY($2::uuid[])) AND t.deleted_at IS NULL
+      AND p.deleted_at IS NULL AND p.archived_at IS NULL AND s.code<>'done'`,[userIds,excludeTaskIds]);
+ }
  async forecasts(userIds:string[],start:string|null|undefined,end:string|null|undefined,incoming?:ScheduledWork,excludeTaskId?:string,tx=this.db.manager){
   if(!userIds.length)return new Map<string,ReturnType<typeof forecast>>();
   const profiles:{id:string;hours:number}[]=await tx.query('SELECT u.id,COALESCE(p.availability_hours,40) AS hours FROM users u LEFT JOIN user_profiles p ON p.user_id=u.id WHERE u.id=ANY($1::uuid[])',[userIds]);
-  const work:(ScheduledWork&{userId:string})[]=await tx.query(`SELECT t.assignee_user_id AS "userId",t.start_date::text AS "startDate",t.due_date::text AS "dueDate",t.remaining_hours AS "remainingHours",t.estimated_hours AS "estimatedHours"
-    FROM tasks t JOIN projects p ON p.id=t.project_id JOIN task_statuses s ON s.id=t.status_id
-    WHERE t.assignee_user_id=ANY($1::uuid[]) AND ($2::uuid IS NULL OR t.id<>$2) AND t.deleted_at IS NULL
-      AND p.deleted_at IS NULL AND p.archived_at IS NULL AND s.code<>'done'`,[userIds,excludeTaskId ?? null]);
+  const work=await this.openWork(userIds,excludeTaskId?[excludeTaskId]:[],tx);
   return new Map(profiles.map(p=>[p.id,forecast(p.hours,work.filter(t=>t.userId===p.id),start,end,incoming)]));
  }
  async check(userId:string,task:ScheduledWork,taskId:string|undefined,allowOverload:boolean|undefined,tx:EntityManager){
