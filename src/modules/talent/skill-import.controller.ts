@@ -16,8 +16,8 @@ import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interfa
 import { CapacityService } from '../capacity/capacity.service';
 import {
   SKILL_IMPORT_MAX_FILE_BYTES,
+  ImportResult,
   SkillImportService,
-  SkillSuggestion,
 } from './skill-import.service';
 import { CvTextDto } from './talent.dto';
 
@@ -26,8 +26,8 @@ const cvFileInterceptor = FileInterceptor('file', {
   limits: { fileSize: SKILL_IMPORT_MAX_FILE_BYTES, files: 1 },
 });
 
-const ok = (skills: SkillSuggestion[]) =>
-  successResponse({ message: 'Review these suggestions before saving', data: { skills } });
+const ok = (result: ImportResult) =>
+  successResponse({ message: 'Review these suggestions before saving', data: result });
 
 @Controller()
 export class SkillImportController {

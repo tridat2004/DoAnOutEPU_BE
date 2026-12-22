@@ -6,7 +6,7 @@ import { ProjectMember } from '../projects/entities/project-member.entity';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { assertSkillEditor } from './talent.policy';
 import { NewSkillDto, SaveProfileDto, SkillChoiceDto } from './talent.dto';
-export type CatalogSkill = {id:string;name:string;category:string;aliases:string[]};
+export type CatalogSkill = {id:string;name:string;category:string;status?:'approved'|'pending';aliases:string[]};
 @Injectable()
 export class TalentService {
   constructor(private readonly db: DataSource) {}
@@ -36,7 +36,7 @@ export class TalentService {
     });
   }
   catalog(): Promise<CatalogSkill[]> {
-    return this.db.query(`SELECT s.*, COALESCE(array_agg(a.alias) FILTER (WHERE a.alias IS NOT NULL),'{}') AS aliases FROM skills s LEFT JOIN skill_aliases a ON a.skill_id=s.id GROUP BY s.id ORDER BY s.name`);
+    return this.db.query(`SELECT s.id, s.name, s.category, s.status, COALESCE(array_agg(a.alias) FILTER (WHERE a.alias IS NOT NULL),'{}') AS aliases FROM skills s LEFT JOIN skill_aliases a ON a.skill_id=s.id GROUP BY s.id ORDER BY s.name`);
   }
   async findCatalogSkill(name: string): Promise<CatalogSkill | null> {
     const [skill] = await this.db.query('SELECT s.* FROM skills s JOIN skill_aliases a ON a.skill_id=s.id WHERE a.alias=$1 LIMIT 1',[name.toLowerCase()]);

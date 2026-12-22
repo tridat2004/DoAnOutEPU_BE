@@ -4,13 +4,28 @@ import { isAxiosError } from 'axios';
 import { firstValueFrom } from 'rxjs';
 import { AppErrors } from '../../common/exceptions/exception';
 import { TalentService } from './talent.service';
+import { SkillCategory, normalizeCategory, normalizeSkillName } from './skill-catalog.policy';
 
 export const SKILL_IMPORT_MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const SKILL_IMPORT_ALLOWED_FILE = /\.(pdf|docx|txt)$/i;
 const CATALOG_LIMIT = 1000;
-const MAX_SUGGESTIONS = 30;
+const MAX_SUGGESTIONS = 50;
+const MAX_NEW_SUGGESTIONS = 40;
+const MAX_EVIDENCE = 200;
 
-export type SkillSuggestion = { skillId: string; level: number };
+export type SkillSuggestion = { skillId: string; level: number; evidence?: string };
+/** A skill the CV supports that is not in the catalog yet. It is only created if the user confirms it. */
+export type NewSkillSuggestion = {
+  name: string;
+  category: SkillCategory;
+  level: number;
+  evidence?: string;
+};
+export type ImportResult = { skills: SkillSuggestion[]; newSkills: NewSkillSuggestion[] };
+const evidenceOf = (value: unknown) =>
+  typeof value === 'string' && value.trim()
+    ? { evidence: value.trim().slice(0, MAX_EVIDENCE) }
+    : {};
 type ImportPayload = { text: string } | { filename: string; content: string };
 type CatalogEntry = { id: string; name: string; aliases?: string[] };
 type UploadedCv = { originalname: string; size: number; buffer: Buffer };
@@ -49,7 +64,42 @@ export function validateSuggestions(
     if (!Number.isInteger(level) || (level as number) < 1 || (level as number) > 5) return null;
     seen.add(skillId);
   }
-  return (raw as SkillSuggestion[]).map(({ skillId, level }) => ({ skillId, level }));
+  return (raw as SkillSuggestion[]).map(({ skillId, level, evidence }) => ({
+    skillId,
+    level,
+    ...evidenceOf(evidence),
+  }));
+}
+
+/**
+ * Sanitizes skills proposed outside the catalog. Bad items are dropped rather than failing the whole import:
+ * names must look like a skill, must not already exist in the catalog (the AI service maps those to matches),
+ * and are de-duplicated.
+ */
+export function sanitizeNewSkills(raw: unknown, sentCatalog: CatalogEntry[]): NewSkillSuggestion[] {
+  if (!Array.isArray(raw)) return [];
+  const known = new Set<string>();
+  for (const entry of sentCatalog) {
+    known.add(entry.name.toLowerCase());
+    for (const alias of entry.aliases ?? []) known.add(alias.toLowerCase());
+  }
+  const result: NewSkillSuggestion[] = [];
+  for (const item of raw.slice(0, MAX_NEW_SUGGESTIONS * 2)) {
+    if (typeof item !== 'object' || item === null) continue;
+    const { name: rawName, category, level, evidence } = item as Record<string, unknown>;
+    const name = normalizeSkillName(rawName);
+    if (!name || known.has(name.toLowerCase())) continue;
+    if (!Number.isInteger(level) || (level as number) < 1 || (level as number) > 5) continue;
+    known.add(name.toLowerCase());
+    result.push({
+      name,
+      category: normalizeCategory(category),
+      level: level as number,
+      ...evidenceOf(evidence),
+    });
+    if (result.length === MAX_NEW_SUGGESTIONS) break;
+  }
+  return result;
 }
 
 /** Maps any upstream failure to a fixed, user-safe AppException. Upstream detail is never forwarded except via the allowlist. */
@@ -97,7 +147,7 @@ export class SkillImportService {
     );
   }
 
-  private async extract(payload: ImportPayload, isFile: boolean): Promise<SkillSuggestion[]> {
+  private async extract(payload: ImportPayload, isFile: boolean): Promise<ImportResult> {
     const baseUrl = process.env.AI_AGENT_BASE_URL?.replace(/\/$/, '');
     if (!baseUrl) throw AppErrors.skillImport.notConfigured();
 
@@ -107,15 +157,17 @@ export class SkillImportService {
       .map(({ id, name, aliases }) => ({ id, name, aliases }));
 
     let raw: unknown;
+    let rawNew: unknown;
     try {
       const response = await firstValueFrom(
-        this.http.post<{ skills?: unknown }>(
+        this.http.post<{ skills?: unknown; newSkills?: unknown }>(
           `${baseUrl}/api/v1/skills-extract${isFile ? '-file' : ''}`,
           { ...payload, catalog },
-          { timeout: 75000, maxContentLength: 30000 },
+          { timeout: 75000, maxContentLength: 300000 },
         ),
       );
       raw = response.data?.skills;
+      rawNew = response.data?.newSkills;
     } catch (error) {
       this.logUpstream(error);
       throw mapSkillImportError(error);
@@ -126,7 +178,7 @@ export class SkillImportService {
       this.logger.warn('AI skill import returned suggestions outside the sent catalog or schema');
       throw AppErrors.skillImport.invalidResult();
     }
-    return skills;
+    return { skills, newSkills: sanitizeNewSkills(rawNew, catalog) };
   }
 
   private logUpstream(error: unknown) {

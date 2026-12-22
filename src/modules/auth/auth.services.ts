@@ -140,17 +140,20 @@ export class AuthService {
     return {
       ...this.sanitizeUser(user),
       systemPermissions,
-      projectAccess: projectMemberships.map((membership) => ({
-        projectId: membership.project.id,
-        role: {
-          id: membership.role.id,
-          code: membership.role.code,
-          name: membership.role.name,
-        },
-        permissions: membership.role.rolePermissions
-          .map((rolePermission) => rolePermission.permission.code)
-          .sort(),
-      })),
+      // A soft-deleted project loads as `null`; its members must still be able to sign in.
+      projectAccess: projectMemberships
+        .filter((membership) => membership.project)
+        .map((membership) => ({
+          projectId: membership.project.id,
+          role: {
+            id: membership.role.id,
+            code: membership.role.code,
+            name: membership.role.name,
+          },
+          permissions: membership.role.rolePermissions
+            .map((rolePermission) => rolePermission.permission.code)
+            .sort(),
+        })),
     };
   }
 

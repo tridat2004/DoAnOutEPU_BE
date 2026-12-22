@@ -46,3 +46,30 @@ test('suggestions are validated against the catalog actually sent', () => {
   assert.equal(validateSuggestions([{ skillId: 'a', level: 6 }], sent), null);
   assert.equal(validateSuggestions('nope', sent), null);
 });
+
+test('suggestions keep a trimmed evidence quote when the AI provides one', () => {
+  const sent = [{ id: 'a', name: 'A' }];
+  assert.deepEqual(validateSuggestions([{ skillId: 'a', level: 4, evidence: '  3 years at X  ' }], sent), [{ skillId: 'a', level: 4, evidence: '3 years at X' }]);
+  assert.equal(validateSuggestions(Array.from({ length: 51 }, (_, i) => ({ skillId: String(i), level: 3 })), Array.from({ length: 51 }, (_, i) => ({ id: String(i), name: 'n' + i }))), null);
+});
+
+test('new skills are sanitized: bad names, catalog duplicates, soft skills and bad levels are dropped', () => {
+  const { sanitizeNewSkills } = require('../src/modules/talent/skill-import.service');
+  const sent = [{ id: 'r', name: 'React', aliases: ['reactjs'] }];
+  const result = sanitizeNewSkills([
+    { name: 'Next.js', category: 'frontend', level: 3, evidence: 'storefront' },
+    { name: 'next.js', category: 'Frontend', level: 5 },
+    { name: 'ReactJS', category: 'Frontend', level: 3 },
+    { name: 'Teamwork', category: 'Other', level: 3 },
+    { name: '<script>alert(1)</script>', category: 'Other', level: 3 },
+    { name: 'Kafka', category: 'Whatever', level: 9 },
+    { name: 'Redis', category: 'Nonsense', level: 2 },
+    'junk',
+    null,
+  ], sent);
+  assert.deepEqual(result, [
+    { name: 'Next.js', category: 'Frontend', level: 3, evidence: 'storefront' },
+    { name: 'Redis', category: 'Other', level: 2 },
+  ]);
+  assert.deepEqual(sanitizeNewSkills('nope', sent), []);
+});

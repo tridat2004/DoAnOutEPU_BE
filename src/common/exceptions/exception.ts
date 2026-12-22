@@ -567,6 +567,43 @@ export const APP_ERROR_DEFINITIONS = {
       message: 'Ket qua task risk AI khong hop le',
     },
   },
+  skillCatalog: {
+    notFound: {
+      statusCode: HttpStatus.NOT_FOUND,
+      error: 'SKILL_NOT_FOUND',
+      message: 'Skill not found',
+    },
+    invalidName: {
+      statusCode: HttpStatus.BAD_REQUEST,
+      error: 'SKILL_INVALID_NAME',
+      message: 'Skill names must be 2-60 characters of letters, digits and . + # / & ( ) - _',
+    },
+    nameTaken: {
+      statusCode: HttpStatus.CONFLICT,
+      error: 'SKILL_NAME_TAKEN',
+      message: 'Another skill already uses this name or alias',
+    },
+    tooMany: {
+      statusCode: HttpStatus.BAD_REQUEST,
+      error: 'SKILL_TOO_MANY',
+      message: 'Add at most 30 new skills at a time',
+    },
+    dailyLimit: {
+      statusCode: HttpStatus.TOO_MANY_REQUESTS,
+      error: 'SKILL_DAILY_LIMIT',
+      message: 'You have added many new skills today. Ask an admin to add the rest.',
+    },
+    mergeSelf: {
+      statusCode: HttpStatus.BAD_REQUEST,
+      error: 'SKILL_MERGE_SELF',
+      message: 'Choose a different skill to merge into',
+    },
+    inUse: {
+      statusCode: HttpStatus.CONFLICT,
+      error: 'SKILL_IN_USE',
+      message: 'This skill is in use. Merge it into another skill instead of deleting it.',
+    },
+  },
   skillImport: {
     notConfigured: {
       statusCode: HttpStatus.SERVICE_UNAVAILABLE,
@@ -890,6 +927,15 @@ export const AppErrors = {
       new AppException(APP_ERROR_DEFINITIONS.aiAssignment.taskRiskFailed),
     taskRiskInvalid: () =>
       new AppException(APP_ERROR_DEFINITIONS.aiAssignment.taskRiskInvalid),
+  },
+  skillCatalog: {
+    notFound: () => new AppException(APP_ERROR_DEFINITIONS.skillCatalog.notFound),
+    invalidName: () => new AppException(APP_ERROR_DEFINITIONS.skillCatalog.invalidName),
+    nameTaken: () => new AppException(APP_ERROR_DEFINITIONS.skillCatalog.nameTaken),
+    tooMany: () => new AppException(APP_ERROR_DEFINITIONS.skillCatalog.tooMany),
+    dailyLimit: () => new AppException(APP_ERROR_DEFINITIONS.skillCatalog.dailyLimit),
+    mergeSelf: () => new AppException(APP_ERROR_DEFINITIONS.skillCatalog.mergeSelf),
+    inUse: () => new AppException(APP_ERROR_DEFINITIONS.skillCatalog.inUse),
   },
   skillImport: {
     notConfigured: () => new AppException(APP_ERROR_DEFINITIONS.skillImport.notConfigured),

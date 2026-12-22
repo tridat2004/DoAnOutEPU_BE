@@ -147,7 +147,7 @@ export class ProjectsService {
             projectId: savedProject.id,
             projectKey: savedProject.projectKey,
           },
-        });
+        }, manager);
         return savedProject;
       });
 
