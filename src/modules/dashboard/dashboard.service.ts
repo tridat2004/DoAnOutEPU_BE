@@ -4,7 +4,6 @@ import { Between, IsNull, Not, Repository } from 'typeorm';
 
 import { Project } from '../projects/entities/project.entity';
 import { Task } from '../tasks/entities/task.entity';
-import { TaskStatus } from '../tasks/entities/task-status.entity';
 import { Priority } from '../tasks/entities/priority.entity';
 import { ProjectMember } from '../projects/entities/project-member.entity';
 import { TaskHistory } from '../tasks/entities/task-history.entity';
@@ -22,9 +21,6 @@ export class DashboardService {
 
     @InjectRepository(Task)
     private readonly taskRepository: Repository<Task>,
-
-    @InjectRepository(TaskStatus)
-    private readonly taskStatusRepository: Repository<TaskStatus>,
 
     @InjectRepository(Priority)
     private readonly priorityRepository: Repository<Priority>,
@@ -105,51 +101,41 @@ export class DashboardService {
     }
   }
 
+  /**
+   * Statuses are one table for every project, so list only the columns of this project's default
+   * board, in board order, plus any other status that still holds tasks (e.g. from a second board).
+   */
   private async getTaskSummary(projectId: string) {
-    const statuses = await this.taskStatusRepository.find({
-      order: {
-        position: 'ASC',
-        createdAt: 'ASC',
-      },
-    });
-
-    const rawCounts = await this.taskRepository
-      .createQueryBuilder('task')
-      .leftJoin('task.status', 'status')
-      .select('status.id', 'statusId')
-      .addSelect('status.code', 'statusCode')
-      .addSelect('status.name', 'statusName')
-      .addSelect('COUNT(task.id)', 'taskCount')
-      .where('task.project_id = :projectId', { projectId })
-      .groupBy('status.id')
-      .addGroupBy('status.code')
-      .addGroupBy('status.name')
-      .getRawMany<{
-        statusId: string;
-        statusCode: string;
-        statusName: string;
-        taskCount: string;
-      }>();
-
-    const countMap = new Map(
-      rawCounts.map((row) => [row.statusId, Number(row.taskCount)]),
-    );
-
-    const totalTasks = Array.from(countMap.values()).reduce(
-      (sum, value) => sum + value,
-      0,
+    const byStatus: {
+      id: string;
+      code: string;
+      name: string;
+      color: string | null;
+      position: number;
+      count: number;
+    }[] = await this.taskRepository.query(
+      `WITH board_status AS (
+         SELECT DISTINCT ON (bc.status_id) bc.status_id, bc.name, bc.position
+         FROM board_columns bc JOIN boards b ON b.id = bc.board_id
+         WHERE b.project_id = $1 AND b.is_default
+         ORDER BY bc.status_id, bc.position
+       ), task_count AS (
+         SELECT status_id, COUNT(*)::int AS count FROM tasks
+         WHERE project_id = $1 AND deleted_at IS NULL GROUP BY status_id
+       )
+       SELECT s.id, s.code, COALESCE(bs.name, s.name) AS name, s.color,
+         COALESCE(bs.position, s.position) AS position, COALESCE(tc.count, 0) AS count
+       FROM task_statuses s
+       LEFT JOIN board_status bs ON bs.status_id = s.id
+       LEFT JOIN task_count tc ON tc.status_id = s.id
+       WHERE bs.status_id IS NOT NULL OR tc.count > 0
+       ORDER BY bs.position NULLS LAST, s.position, s.name`,
+      [projectId],
     );
 
     return {
-      totalTasks,
-      byStatus: statuses.map((status) => ({
-        id: status.id,
-        code: status.code,
-        name: status.name,
-        color: status.color,
-        position: status.position,
-        count: countMap.get(status.id) || 0,
-      })),
+      totalTasks: byStatus.reduce((sum, status) => sum + status.count, 0),
+      byStatus,
     };
   }
 
