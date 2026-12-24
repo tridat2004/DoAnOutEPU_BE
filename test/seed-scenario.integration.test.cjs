@@ -15,6 +15,7 @@ test('fresh migrations and coherent demo seed with capacity scenarios',{skip:!pr
   assert.equal(report.tasks,40);
   const [counts]=await db.query('SELECT (SELECT count(*) FROM projects)::int AS projects,(SELECT count(*) FROM tasks)::int AS tasks,(SELECT count(*) FROM task_skill_state)::int AS confirmed');
   assert.deepEqual(counts,{projects:4,tasks:40,confirmed:40});
+  const priorities=await db.query('SELECT p.project_key,count(DISTINCT t.priority_id)::int AS kinds FROM tasks t JOIN projects p ON p.id=t.project_id GROUP BY 1');assert(priorities.every(p=>p.kinds===4),JSON.stringify(priorities));
   const invalid=await db.query(`SELECT t.id FROM tasks t WHERE t.board_column_id IS NULL OR t.start_date>t.due_date OR t.remaining_hours IS NULL OR (t.assignee_user_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM project_members m WHERE m.project_id=t.project_id AND m.user_id=t.assignee_user_id))`);assert.equal(invalid.length,0);
   const [manager]=await db.query("SELECT id FROM users WHERE username='manager'");const [portal]=await db.query("SELECT id FROM projects WHERE project_key='PORTAL'");
   const capacity=new CapacityService(db),suggestions=await capacity.memberSuggestions(portal.id,manager.id);

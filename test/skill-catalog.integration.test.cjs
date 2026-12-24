@@ -9,6 +9,7 @@ const { createDatabaseOptions } = require('../src/database/database.config');
 const { AddProfilesAndInvitations1796000000000 } = require('../src/database/migrations/1796000000000-AddProfilesAndInvitations');
 const { AddTaskSkills1796086400000 } = require('../src/database/migrations/1796086400000-AddTaskSkills');
 const { SkillCatalogStatusAndSeed1796200000000 } = require('../src/database/migrations/1796200000000-SkillCatalogStatusAndSeed');
+const { AdminSkillsController } = require('../src/modules/talent/skill-catalog.controller');
 const { SkillCatalogService } = require('../src/modules/talent/skill-catalog.service');
 const { User } = require('../src/modules/users/entities/user.entity');
 const { Project } = require('../src/modules/projects/entities/project.entity');
@@ -46,6 +47,18 @@ test('skill catalog on disposable PostgreSQL', { skip: !process.env.RUN_TALENT_I
       return row.id;
     };
     const proposed = async (id) => (await db.query('SELECT proposed_skills AS s FROM project_invitations WHERE id=$1', [id]))[0].s;
+
+    await t.test('the admin list is paged and counts every match', async () => {
+      for (const name of ['Paging one', 'Paging two', 'Paging three']) await newSkill(name);
+      const controller = new AdminSkillsController(service);
+      const pages = [];
+      for (const page of [1, 2, 3]) pages.push(await controller.list({ status: 'all', keyword: 'paging', page, limit: 2 }));
+      assert.deepEqual(pages.map((p) => p.data.length), [2, 1, 0]);
+      assert.equal(new Set(pages.flatMap((p) => p.data.map((s) => s.id))).size, 3);
+      assert.deepEqual(pages.map((p) => p.meta), [1, 2, 3].map((page) => ({ page, limit: 2, total: 3, totalPages: 2 })));
+      assert.equal((await controller.list({})).meta.limit, 20);
+      assert.equal((await controller.list({ status: 'all', keyword: '%' })).meta.total, 0);
+    });
 
     await t.test('a skill proposed in an open invitation cannot be deleted', async () => {
       const id = await newSkill('Invited skill');

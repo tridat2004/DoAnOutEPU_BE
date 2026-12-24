@@ -9,7 +9,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { successResponse } from '../../common/response';
+import { successPaginationResponse, successResponse } from '../../common/response';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { SystemRoles } from '../auth/decorators/system-roles.decorator';
 import { SystemRole } from '../auth/constants/system-role.constant';
@@ -39,10 +39,18 @@ export class AdminSkillsController {
 
   @Get()
   async list(@Query() query: AdminSkillQueryDto) {
-    return ok(
-      'Skills retrieved',
-      await this.catalog.adminList(query.status ?? 'pending', query.keyword),
-    );
+    const { page = 1, limit = 20 } = query;
+    const { items, total } = await this.catalog.adminList({
+      status: query.status ?? 'pending',
+      keyword: query.keyword,
+      page,
+      limit,
+    });
+    return successPaginationResponse({
+      message: 'Skills retrieved',
+      data: items,
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
   }
 
   @Patch(':id')

@@ -90,10 +90,17 @@ export class SkillCatalogService {
     });
   }
 
-  async adminList(
-    status: 'pending' | 'approved' | 'all',
-    keyword?: string,
-  ): Promise<AdminSkillRow[]> {
+  async adminList({
+    status,
+    keyword,
+    page,
+    limit,
+  }: {
+    status: 'pending' | 'approved' | 'all';
+    keyword?: string;
+    page: number;
+    limit: number;
+  }): Promise<{ items: AdminSkillRow[]; total: number }> {
     const filters: string[] = [];
     const args: unknown[] = [];
     if (status !== 'all') {
@@ -101,20 +108,34 @@ export class SkillCatalogService {
       filters.push(`s.status = $${args.length}`);
     }
     if (keyword?.trim()) {
-      args.push(`%${keyword.trim().toLowerCase()}%`);
+      // The keyword is plain text, so escape the LIKE wildcards.
+      args.push(
+        `%${keyword
+          .trim()
+          .toLowerCase()
+          .replace(/[\\%_]/g, '\\$&')}%`,
+      );
       filters.push(`lower(s.name) LIKE $${args.length}`);
     }
-    return run<AdminSkillRow>(
+    const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+    const [{ total }] = await run<{ total: number }>(
+      this.db.manager,
+      `SELECT count(*)::int AS total FROM skills s ${where}`,
+      args,
+    );
+    const items = await run<AdminSkillRow>(
       this.db.manager,
       `SELECT s.id, s.name, s.category, s.status, s.created_at AS "createdAt", u.full_name AS "createdByName",
          COALESCE((SELECT array_agg(a.alias ORDER BY a.alias) FROM skill_aliases a WHERE a.skill_id = s.id), '{}') AS aliases,
          (SELECT count(DISTINCT us.user_id)::int FROM user_skills us WHERE us.catalog_id = s.id) AS "userCount",
          (SELECT count(*)::int FROM task_skills ts WHERE ts.skill_id = s.id) AS "taskCount"
        FROM skills s LEFT JOIN users u ON u.id = s.created_by
-       ${filters.length ? `WHERE ${filters.join(' AND ')}` : ''}
-       ORDER BY (s.status = 'pending') DESC, s.created_at DESC, s.name LIMIT 300`,
-      args,
+       ${where}
+       ORDER BY (s.status = 'pending') DESC, s.created_at DESC, s.name, s.id
+       LIMIT $${args.length + 1} OFFSET $${args.length + 2}`,
+      [...args, limit, (page - 1) * limit],
     );
+    return { items, total };
   }
 
   /** Approve and/or rename and/or recategorize. Renaming keeps the old name as an alias so CV matching still works. */

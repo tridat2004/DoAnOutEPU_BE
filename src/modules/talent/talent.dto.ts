@@ -52,6 +52,8 @@ export class PendingSkillsDto {
 export class AdminSkillQueryDto {
   @IsOptional() @IsIn(['pending', 'approved', 'all']) status?: 'pending' | 'approved' | 'all';
   @IsOptional() @Transform(trim) @IsString() @MaxLength(100) keyword?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit?: number;
 }
 export class UpdateSkillDto {
   @IsOptional() @Transform(trim) @IsString() @Length(1, 100) name?: string;
