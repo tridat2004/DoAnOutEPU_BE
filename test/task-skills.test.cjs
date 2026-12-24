@@ -14,7 +14,7 @@ test('agent task skill suggestions must contain unique catalog IDs and integer l
 });
 test('ranking concurrency failures become a reviewable conflict',async()=>{
  const {RecommendationService}=require('../src/modules/ai-assignment/recommendation.service');
- const service=new RecommendationService({transaction:async()=>{throw {code:'40001'}}},null,null);
+ const service=new RecommendationService({transaction:async()=>{throw {code:'40001'}}},null,null,null,null);
  await assert.rejects(()=>service.recommendAssignee('p','t',{id:'u'}),e=>e.getStatus()===409);
 });
 test('malformed requirement arrays fail DTO validation without crashing',()=>{

@@ -1,6 +1,6 @@
 ﻿require('reflect-metadata');require('dotenv/config');
 const {test}=require('node:test'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto');
-const {Client}=require('pg'),{DataSource}=require('typeorm'),{of}=require('rxjs');
+const {Client}=require('pg'),{DataSource}=require('typeorm'),{of,throwError}=require('rxjs');
 const {createDatabaseOptions}=require('../src/database/database.config');
 const {AddProfilesAndInvitations1796000000000:ProfileMigration}=require('../src/database/migrations/1796000000000-AddProfilesAndInvitations');
 const {AddTaskSkills1796086400000:SkillMigration}=require('../src/database/migrations/1796086400000-AddTaskSkills');
@@ -53,7 +53,9 @@ test('catalog task skill lifecycle, cache, permissions, SQL ranking and assignme
   }};
   process.env.AI_AGENT_BASE_URL='http://agent.test';
   const service=new TaskSkillsService(db,http,talent);
-  const reco=new RecommendationService(db,service,{pushSavedNotification:async()=>{}},new (require('../src/modules/capacity/capacity.service').CapacityService)(db));
+  let aiAnswer=null;const aiRequests=[];
+  const aiHttp={post:(url,body)=>{assert(url.endsWith('/recommend-assignee'));aiRequests.push(body);return aiAnswer?of({data:aiAnswer}):throwError(()=>new Error('AI down'));}};
+  const reco=new RecommendationService(db,service,{pushSavedNotification:async()=>{}},new (require('../src/modules/capacity/capacity.service').CapacityService)(db),aiHttp);
   await assert.rejects(()=>service.get(project.id,task.id,outsider.id),e=>e.getStatus()===403);
   const initial=await service.get(project.id,task.id,owner.id);
   assert.equal(initial.confirmed,false);
@@ -79,13 +81,18 @@ test('catalog task skill lifecycle, cache, permissions, SQL ranking and assignme
   assert.equal(ranked.topCandidates[0].finalScore,1);assert.equal(ranked.topCandidates[0].openTasksCount,0);
   assert.equal(ranked.topCandidates[1].overdueTasksCount,2);assert.equal(ranked.topCandidates[2].finalScore,0);
   assert(ranked.topCandidates[2].missingEvidence.includes('matchingSkills'));
+  // Only people with a matching skill reach the AI, by handle, and finished work from this project comes along.
+  assert.equal(aiRequests.length,1);assert.deepEqual(aiRequests[0].candidates.map(x=>[x.id,x.skillFit,x.recentTasks.length]),[['M1',1,1],['M2',.5,0]]);
+  assert(!/qualified|partial|example\.test/.test(JSON.stringify(aiRequests[0])));assert(!JSON.stringify(aiRequests[0]).includes(b.id));
   const assignment={recommendationId:ranked.recommendationId,userId:b.id,expectedTaskUpdatedAt:ranked.taskUpdatedAt};
   const staleEntity=await db.getRepository(Task).findOneByOrFail({id:task.id});
   await service.save(project.id,task.id,owner.id,{...saved,skills:[{skillId:auth.id,level:3}]});
   await assert.rejects(()=>reco.assign(project.id,task.id,assignment,owner),e=>e.getStatus()===409);
   staleEntity.position=99;await db.getRepository(Task).save(staleEntity);
   await assert.rejects(()=>reco.assign(project.id,task.id,assignment,owner),e=>e.getStatus()===409);
+  aiAnswer={picks:[{id:'M2',score:81,reason:'Knows the login flow.',risk:'Two overdue tasks.'},{id:'M1',score:77,reason:'Strong skills.',risk:''}]};
   const fresh=(await reco.recommendAssignee(project.id,task.id,owner)).data;
+  assert.equal(fresh.algorithmVersion,'ai-v1');assert.deepEqual(fresh.topCandidates.map(r=>[r.userId,r.finalScore,r.risk]),[[c.id,.81,'Two overdue tasks.'],[b.id,.77,'']]);
   const payload={...assignment,recommendationId:fresh.recommendationId,expectedTaskUpdatedAt:fresh.taskUpdatedAt};
   const applied=(await reco.assign(project.id,task.id,payload,owner)).data;assert.equal(applied.assigneeUserId,b.id);
   assert.equal((await reco.assign(project.id,task.id,payload,owner)).data.alreadyApplied,true);

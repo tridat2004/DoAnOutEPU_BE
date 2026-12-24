@@ -8,7 +8,9 @@ export interface RankedCandidate {
   scoreBreakdownJson: Record<string, number>; missingEvidence: string[];
 }
 export interface CandidateSnapshot extends RankedCandidate {
-  matchedSkillCount?: number; availabilityHours?: number;
+  matchedSkillCount?: number; availabilityHours?: number; overdueTasksCount?: number;
+  /** Main concern written by the AI ranking; empty when it sees none. */
+  risk?: string;
   role: string; skills: {skillName: string; levelScore: number}[]; openTasksCount: number;
 }
 export interface Ranking {

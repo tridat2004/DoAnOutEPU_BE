@@ -2,6 +2,9 @@ import { CapacityService } from '../capacity/capacity.service';
 import { IsBoolean, IsOptional } from 'class-validator';
 import { TaskSkillsService } from './task-skills.service';
 import { rankCatalogCandidates } from './catalog-ranking';
+import { HttpService } from '@nestjs/axios';
+import { firstValueFrom } from 'rxjs';
+import { AI_RANKING_VERSION, MAX_AI_CANDIDATES, RULE_RANKING_VERSION, applyAiRanking, buildAssigneePayload } from './assignee-ai';
 import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { DataSource, EntityManager, IsNull } from 'typeorm';
 import { IsISO8601, IsUUID } from 'class-validator';
@@ -16,7 +19,10 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { AppException } from '../../common/exceptions/exception';
 import { successResponse } from '../../common/response';
-import { checkAssignmentVersion, isEligible } from './recommendation.contract';
+import { CandidateSnapshot, checkAssignmentVersion, isEligible } from './recommendation.contract';
+
+/** After this the rule-based ranking is shown instead, so the manager is not left waiting. */
+const AI_RANKING_TIMEOUT_MS = 40000;
 
 export class AssignRecommendationDto {
   @IsOptional() @IsBoolean() allowOverload?: boolean;
@@ -28,7 +34,7 @@ export class AssignRecommendationDto {
 @Injectable()
 export class RecommendationService {
   private readonly logger = new Logger(RecommendationService.name);
-  constructor(private readonly db: DataSource, private readonly taskSkills: TaskSkillsService, private readonly notifications: NotificationsService, private readonly capacity: CapacityService) {}
+  constructor(private readonly db: DataSource, private readonly taskSkills: TaskSkillsService, private readonly notifications: NotificationsService, private readonly capacity: CapacityService, private readonly http: HttpService) {}
 
   private async task(manager: EntityManager, projectId: string, taskId: string, lock = false) {
     const project = await manager.findOne(Project, { where: { id: projectId, archivedAt: IsNull() } });
@@ -61,7 +67,7 @@ export class RecommendationService {
 
   async recommendAssignee(projectId: string, taskId: string, actor: AuthenticatedUser) {
     try {
-    const log = await this.db.transaction('REPEATABLE READ', async tx => {
+    const context = await this.db.transaction('REPEATABLE READ', async tx => {
       await this.authorize(tx, projectId, actor.id);
       const task = await this.task(tx, projectId, taskId, true);
       const requirements = await this.taskSkills.readState(tx, taskId, task);
@@ -78,13 +84,24 @@ export class RecommendationService {
         }
         s.reasonText+=capacity.status==='known' ? ` Date forecast: ${capacity.overbookedDays} overloaded working days; ${capacity.overloadHours} excess hours after allocation.` : ' Schedule/effort data is incomplete; date availability is not confirmed.';
       }
-      snapshots=snapshots.sort((a,b)=>b.finalScore-a.finalScore||a.userId.localeCompare(b.userId)).slice(0,3);
+      snapshots=snapshots.sort((a,b)=>b.finalScore-a.finalScore||a.userId.localeCompare(b.userId));
       if (!snapshots.length) throw new AppException({statusCode:400,error:'AI_NO_CANDIDATES',message:'Add an active project member with permission to update tasks before requesting suggestions.'});
+      const suitable = snapshots.filter(s=>s.finalScore>0).slice(0,MAX_AI_CANDIDATES);
+      return {task,requirements,snapshots,suitable,recentTasks:await this.recentTasks(tx,projectId,suitable.map(s=>s.userId))};
+    });
+    // The model call can take seconds, so it runs outside any transaction.
+    const ranked = await this.rankWithAi(context);
+    const log = await this.db.transaction(async tx => {
+      const task = await this.task(tx, projectId, taskId, true);
+      const requirements = await this.taskSkills.readState(tx, taskId, task);
+      if (task.updatedAt.getTime() !== context.task.updatedAt.getTime() || requirements.revision !== context.requirements.revision)
+        throw new ConflictException('Task changed while suggestions were being prepared. Please try again.');
+      const snapshots = ranked ?? context.snapshots.slice(0,3);
       const best = snapshots[0];
       return tx.save(AiAssignmentLog, tx.create(AiAssignmentLog, {
         task, recommendedUser:{id:best.userId}, finalScore:String(best.finalScore),
         reasonText:best.reasonText,scoreBreakdownJson:best.scoreBreakdownJson,
-        candidatesJson:snapshots,algorithmVersion:'catalog-v2',requirementsRevision:requirements.revision,
+        candidatesJson:snapshots,algorithmVersion:ranked?AI_RANKING_VERSION:RULE_RANKING_VERSION,requirementsRevision:requirements.revision,
         taskUpdatedAt:task.updatedAt,requestedByUserId:actor.id,
       }));
     });
@@ -92,6 +109,38 @@ export class RecommendationService {
     } catch (error) {
       if ((error as {code?:string}).code === '40001') throw new ConflictException('Task changed concurrently. Review and recalculate suggestions.');
       throw error;
+    }
+  }
+
+  /** Tasks each person finished in this project. Other projects are left out: the manager may not have access to them. */
+  private async recentTasks(tx: EntityManager, projectId: string, userIds: string[]) {
+    const rows: {userId: string; titles: string[]}[] = await tx.query(`
+      SELECT x.assignee_user_id AS "userId", array_agg(x.title ORDER BY x.n) AS titles FROM (
+        SELECT t.assignee_user_id, t.title, row_number() OVER (PARTITION BY t.assignee_user_id ORDER BY t.updated_at DESC, t.id) AS n
+        FROM tasks t JOIN task_statuses s ON s.id=t.status_id
+        WHERE t.project_id=$1 AND t.assignee_user_id=ANY($2::uuid[]) AND t.deleted_at IS NULL AND s.code='done'
+      ) x WHERE x.n<=5 GROUP BY x.assignee_user_id`, [projectId, userIds]);
+    return new Map(rows.map(r => [r.userId, r.titles]));
+  }
+
+  /** The AI's ranking, or null when it cannot be used; the caller then falls back to the rule-based order. */
+  private async rankWithAi({task, requirements, suitable, recentTasks}: {
+    task: Task; requirements: {skills: {name: string; level: number}[]}; suitable: CandidateSnapshot[]; recentTasks: Map<string, string[]>;
+  }): Promise<CandidateSnapshot[] | null> {
+    const base = process.env.AI_AGENT_BASE_URL?.replace(/\/$/, '');
+    if (!base || !suitable.length) return null;
+    const payload = buildAssigneePayload({
+      title: task.title, description: task.description, priority: task.priority?.name ?? null,
+      hours: task.remainingHours ?? task.estimatedHours, startDate: task.startDate, dueDate: task.dueDate,
+    }, requirements.skills, suitable, recentTasks);
+    try {
+      const response = await firstValueFrom(this.http.post<unknown>(`${base}/api/v1/recommend-assignee`, payload, {timeout: AI_RANKING_TIMEOUT_MS, maxContentLength: 50000}));
+      const ranked = applyAiRanking(response.data, suitable);
+      if (!ranked) this.logger.warn('AI assignee ranking was unusable; using the scoring rule');
+      return ranked;
+    } catch (error) {
+      this.logger.warn(`AI assignee ranking failed (${error instanceof Error ? error.message : 'unknown error'}); using the scoring rule`);
+      return null;
     }
   }
 
@@ -123,7 +172,7 @@ export class RecommendationService {
           .where('log.id = :id AND log.task_id = :taskId', {id: dto.recommendationId, taskId})
           .setLock('pessimistic_write').getOne();
         if (!log?.candidatesJson?.some(c => c.userId === dto.userId)) throw new ConflictException('Candidate is not in this recommendation');
-        if (log.algorithmVersion !== 'catalog-v2') throw new ConflictException('Recalculate suggestions using confirmed task skills.');
+        if (![AI_RANKING_VERSION, RULE_RANKING_VERSION].includes(log.algorithmVersion ?? '')) throw new ConflictException('Recalculate suggestions using confirmed task skills.');
         const requirements = await this.taskSkills.readState(tx, taskId, task);
         if (log.requirementsRevision !== requirements.revision || !requirements.confirmed || requirements.stale || !requirements.skills.length)
           throw new ConflictException('Task skill requirements changed. Review and recalculate.');
