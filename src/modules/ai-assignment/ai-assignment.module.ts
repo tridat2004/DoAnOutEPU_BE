@@ -31,6 +31,7 @@ import { DashboardModule } from '../dashboard/dashboard.module';
 import { AiProjectRiskController } from './ai-project-risk.controller';
 import { TaskComment } from '../tasks/entities/task-comment.entity';
 import { TaskHistory } from '../tasks/entities/task-history.entity';
+import { RealtimeModule } from '../realtime/realtime.module';
 @Module({
   imports: [CapacityModule,
     TalentModule,
@@ -38,6 +39,7 @@ import { TaskHistory } from '../tasks/entities/task-history.entity';
     TasksModule,
     NotificationsModule,
     DashboardModule,
+    RealtimeModule,
     TypeOrmModule.forFeature([
       UserSkill,
       AiAssignmentLog,

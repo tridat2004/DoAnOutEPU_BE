@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseInterceptors } from '@nestjs/common';
 
 import { TasksService } from './tasks.service';
 import { CreateTaskDto } from './dto/create-task.dto';
@@ -11,6 +11,9 @@ import { RequireProjectPermissions } from '../auth/decorators/project-permission
 import { Query } from '@nestjs/common';
 import { ListProjectTasksDto } from './dto/list-project-tasks.dto';
 import { ListDeletedTasksDto } from './dto/list-deleted-tasks.dto';
+import { BoardChangeInterceptor } from '../realtime/board-change.interceptor';
+
+@UseInterceptors(BoardChangeInterceptor)
 @Controller('projects/:projectId/tasks')
 export class TasksController {
   constructor(private readonly tasksService: TasksService) {}

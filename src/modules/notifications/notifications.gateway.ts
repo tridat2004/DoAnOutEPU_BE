@@ -13,9 +13,11 @@ import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interfa
 import { JwtPayload } from '../auth/types/jwt-payload.types';
 import { UsersService } from '../users/users.service';
 
-type AuthenticatedSocket = Omit<Socket, 'data'> & {
+export type AuthenticatedSocket = Omit<Socket, 'data'> & {
   data: {
     user?: AuthenticatedUser;
+    /** Set as soon as the socket connects, so messages that arrive during the check can wait for it. */
+    authenticated?: Promise<AuthenticatedUser | undefined>;
   };
 };
 @WebSocketGateway({
@@ -40,9 +42,10 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
   }
   async handleConnection(@ConnectedSocket() client: AuthenticatedSocket) {
     try {
-      const accessToken = this.extractAccessToken(client);
+      const authentication = this.validateAccessToken(this.extractAccessToken(client));
+      client.data.authenticated = authentication.catch(() => undefined);
 
-      const user = await this.validateAccessToken(accessToken);
+      const user = await authentication;
 
       client.data.user = user;
       await client.join(this.userRoom(user.id));

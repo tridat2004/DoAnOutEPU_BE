@@ -134,6 +134,17 @@ export const APP_ERROR_DEFINITIONS = {
       error: 'EMAIL_ALREADY_EXISTS',
       message: 'Email da ton tai',
     },
+    currentPasswordIncorrect: {
+      // Not 401: the web client would treat that as an expired session and retry.
+      statusCode: HttpStatus.BAD_REQUEST,
+      error: 'CURRENT_PASSWORD_INCORRECT',
+      message: 'Mat khau hien tai khong dung',
+    },
+    passwordUnchanged: {
+      statusCode: HttpStatus.BAD_REQUEST,
+      error: 'PASSWORD_UNCHANGED',
+      message: 'Mat khau moi phai khac mat khau hien tai',
+    },
     passwordHashFailed: {
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
       error: 'PASSWORD_HASH_FAILED',
@@ -777,6 +788,9 @@ export const AppErrors = {
     usernameAlreadyExists: () =>
       new AppException(APP_ERROR_DEFINITIONS.auth.usernameAlreadyExists),
     emailAlreadyExists: () => new AppException(APP_ERROR_DEFINITIONS.auth.emailAlreadyExists),
+    currentPasswordIncorrect: () =>
+      new AppException(APP_ERROR_DEFINITIONS.auth.currentPasswordIncorrect),
+    passwordUnchanged: () => new AppException(APP_ERROR_DEFINITIONS.auth.passwordUnchanged),
     passwordHashFailed: () => new AppException(APP_ERROR_DEFINITIONS.auth.passwordHashFailed),
     accountCreationFailed: () => new AppException(APP_ERROR_DEFINITIONS.auth.accountCreationFailed),
     accountUpdateFailed: () => new AppException(APP_ERROR_DEFINITIONS.auth.accountUpdateFailed),

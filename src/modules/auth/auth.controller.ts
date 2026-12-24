@@ -11,6 +11,7 @@ import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { Request, Response } from 'express';
 import { AuthService } from './auth.services';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { Public } from './decorators/public.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { AuthenticatedUser } from './interfaces/authenticated-user.interface';
@@ -49,6 +50,17 @@ export class AuthController {
   ) {
     const refreshToken = req.cookies?.refresh_token;
     return this.authService.logout(refreshToken, res);
+  }
+
+  @ApiCookieAuth('access_token')
+  @HttpCode(200)
+  @Post('change-password')
+  changePassword(
+    @Body() dto: ChangePasswordDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.authService.changePassword(user.id, dto, res);
   }
 
   @ApiCookieAuth('access_token')

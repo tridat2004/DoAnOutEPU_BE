@@ -12,6 +12,7 @@ import { User } from '../users/entities/user.entity';
 import { clearAuthCookies, setAuthCookie } from './auth-cookie.util';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { JwtPayload } from './types/jwt-payload.types';
 import { SystemRole } from './constants/system-role.constant';
 import { UpdateManagedUserDto } from './dto/update-managed-user.dto';
@@ -168,6 +169,29 @@ export class AuthService {
     });
   }
 
+  /** Creates a refresh session and sets both cookies on the response. */
+  private async startSession(user: User, res: Response) {
+    const sid = randomUUID();
+
+    const accessToken = await this.signAccessToken(user, sid);
+    const refreshToken = await this.signRefreshToken(user, sid);
+    const refreshKey = this.getRefreshSessionKey(user.id, sid);
+    const refreshHash = this.hashToken(refreshToken);
+
+    await this.redisService.set(
+      refreshKey,
+      JSON.stringify({
+        tokenHash: refreshHash,
+        userId: user.id,
+        sid,
+        createdAt: new Date().toISOString(),
+      }),
+      this.refreshTtlSeconds,
+    );
+
+    setAuthCookie(res, accessToken, refreshToken);
+  }
+
   async login(dto: LoginDto, res: Response) {
     const normalizedEmail = dto.email.trim().toLowerCase();
     const loginAttemptKey = this.getLoginAttemptKey(normalizedEmail);
@@ -196,26 +220,8 @@ export class AuthService {
 
     await this.redisService.del(loginAttemptKey);
 
-    const sid = randomUUID();
-
     try {
-      const accessToken = await this.signAccessToken(user, sid);
-      const refreshToken = await this.signRefreshToken(user, sid);
-      const refreshKey = this.getRefreshSessionKey(user.id, sid);
-      const refreshHash = this.hashToken(refreshToken);
-
-      await this.redisService.set(
-        refreshKey,
-        JSON.stringify({
-          tokenHash: refreshHash,
-          userId: user.id,
-          sid,
-          createdAt: new Date().toISOString(),
-        }),
-        this.refreshTtlSeconds,
-      );
-
-      setAuthCookie(res, accessToken, refreshToken);
+      await this.startSession(user, res);
 
       return successResponse({
         message: 'Dang nhap thanh cong',
@@ -393,6 +399,30 @@ export class AuthService {
     }
 
     return this.sanitizeUser(user);
+  }
+
+  /** Ends every session of the user, then signs this browser in again with the new password. */
+  async changePassword(userId: string, dto: ChangePasswordDto, res: Response) {
+    const user = await this.usersService.findById(userId);
+    if (!user) throw AppErrors.auth.userNotFound();
+
+    // Counted apart from logins, so a hijacked session cannot guess the password or lock the owner out.
+    const attemptKey = `auth:password-attempt:${userId}`;
+    if (Number((await this.redisService.get(attemptKey)) ?? 0) >= this.maxLoginAttempts) {
+      throw AppErrors.auth.tooManyLoginAttempts();
+    }
+    if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) {
+      await this.recordFailedLogin(attemptKey);
+      throw AppErrors.auth.currentPasswordIncorrect();
+    }
+    if (dto.newPassword === dto.currentPassword) throw AppErrors.auth.passwordUnchanged();
+
+    await this.usersService.updatePasswordHash(userId, await this.hashPassword(dto.newPassword));
+    await this.redisService.del(attemptKey);
+    await this.redisService.deleteByPattern(`auth:refresh:${userId}:*`);
+    await this.startSession(user, res);
+
+    return successResponse({ message: 'Doi mat khau thanh cong', data: { id: user.id } });
   }
 
   async createManagedUser(dto: RegisterDto, systemRole: SystemRole = SystemRole.USER) {

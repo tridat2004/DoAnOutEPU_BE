@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseInterceptors } from '@nestjs/common';
 import { RequireProjectPermissions } from '../auth/decorators/project-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -8,7 +8,9 @@ import { CreateBoardDto } from './dto/create-board.dto';
 import { ReorderBoardColumnsDto } from './dto/reorder-board-columns.dto';
 import { UpdateBoardColumnDto } from './dto/update-board-column.dto';
 import { UpdateBoardDto } from './dto/update-board.dto';
+import { BoardChangeInterceptor } from '../realtime/board-change.interceptor';
 
+@UseInterceptors(BoardChangeInterceptor)
 @Controller('projects/:projectId')
 export class BoardController {
   constructor(private readonly boardService: BoardService) {}
