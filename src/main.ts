@@ -1,3 +1,4 @@
+import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
@@ -7,6 +8,14 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   configureApp(app);
 
+  // The docs list every route without signing in, so they stay off in production.
+  if (process.env.NODE_ENV !== 'production') setupDocs(app);
+
+  await app.listen(process.env.PORT || 3000);
+}
+void bootstrap();
+
+function setupDocs(app: INestApplication) {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Task Core Service API')
     .setDescription('OpenAPI documentation for the Task Core Service.')
@@ -30,7 +39,4 @@ async function bootstrap() {
       persistAuthorization: true,
     },
   });
-
-  await app.listen(process.env.PORT || 3000);
 }
-bootstrap();

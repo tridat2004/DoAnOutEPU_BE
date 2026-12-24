@@ -1,3 +1,4 @@
+import { AiLimited } from '../../common/guards/rate-limit.guard';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, UseInterceptors } from '@nestjs/common';
 import { RecommendationService, AssignRecommendationDto } from './recommendation.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -12,6 +13,7 @@ export class AiRecommendationController {
   ) {}
 
   @RequireProjectPermissions('task.assign')
+  @AiLimited()
   @Post('recommend')
   recommendAssignee(
     @Param('projectId', ParseUUIDPipe) projectId: string,

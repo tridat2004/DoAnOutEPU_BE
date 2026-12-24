@@ -1,3 +1,4 @@
+import { todayInVietnam } from '../capacity/capacity.math';
 import { containsPattern } from '../../common/utils/like.util';
 import { archivedPermissions } from '../../common/guards/archived-project';
 import { Injectable } from '@nestjs/common';
@@ -302,6 +303,7 @@ export class ProjectsService {
       }
 
       const [projects, total] = await qb.getManyAndCount();
+      const progress = await this.taskProgress(projects.map((project) => project.id));
 
       return successPaginationResponse({
         message: 'Get project list successfully',
@@ -316,6 +318,7 @@ export class ProjectsService {
           endDate: project.endDate,
           status: project.status,
           archivedAt: project.archivedAt,
+          taskProgress: progress(project.id),
           owner: project.owner
             ? {
                 id: project.owner.id,
@@ -361,6 +364,7 @@ export class ProjectsService {
     }
 
     const [memberships, total] = await membershipQb.getManyAndCount();
+    const progress = await this.taskProgress(memberships.map((item) => item.project.id));
 
     return successPaginationResponse({
       message: 'Get project list successfully',
@@ -375,6 +379,7 @@ export class ProjectsService {
         endDate: item.project.endDate,
         status: item.project.status,
         archivedAt: item.project.archivedAt,
+        taskProgress: progress(item.project.id),
         owner: item.project.owner
           ? {
               id: item.project.owner.id,
@@ -397,6 +402,26 @@ export class ProjectsService {
         totalPages: total === 0 ? 0 : Math.ceil(total / limit),
       },
     });
+  }
+
+  /** Task counts for the listed projects, read with one query. */
+  private async taskProgress(projectIds: string[]) {
+    const rows: { projectId: string; total: number; done: number; overdue: number }[] =
+      projectIds.length === 0
+        ? []
+        : await this.dataSource.query(
+            `SELECT t.project_id AS "projectId", COUNT(*)::int AS total,
+               COUNT(*) FILTER (WHERE s.is_done)::int AS done,
+               COUNT(*) FILTER (WHERE NOT s.is_done AND t.due_date < $2::date)::int AS overdue
+             FROM tasks t JOIN task_statuses s ON s.id = t.status_id
+             WHERE t.project_id = ANY($1::uuid[]) AND t.deleted_at IS NULL
+             GROUP BY t.project_id`,
+            [projectIds, todayInVietnam()],
+          );
+    return (projectId: string) => {
+      const row = rows.find((item) => item.projectId === projectId);
+      return { total: row?.total ?? 0, done: row?.done ?? 0, overdue: row?.overdue ?? 0 };
+    };
   }
 
   async updateProject(projectId: string, dto: UpdateProjectDto, currentUser: AuthenticatedUser) {

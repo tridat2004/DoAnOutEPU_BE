@@ -1,3 +1,4 @@
+import { AiLimited } from '../../common/guards/rate-limit.guard';
 import {
   Body,
   Controller,
@@ -36,11 +37,13 @@ export class SkillImportController {
     private readonly capacity: CapacityService,
   ) {}
 
+  @AiLimited()
   @Post('users/me/skills/import')
   async ownText(@Body() dto: CvTextDto) {
     return ok(await this.skillImport.fromText(dto.text));
   }
 
+  @AiLimited()
   @Post('users/me/skills/import-file')
   @UseInterceptors(cvFileInterceptor)
   async ownFile(@UploadedFile() file: Express.Multer.File) {
@@ -48,6 +51,7 @@ export class SkillImportController {
   }
 
   @RequireProjectPermissions('project.manage_members')
+  @AiLimited()
   @Post('projects/:projectId/member-skills/import')
   async memberText(
     @Param('projectId', ParseUUIDPipe) projectId: string,
@@ -59,6 +63,7 @@ export class SkillImportController {
   }
 
   @RequireProjectPermissions('project.manage_members')
+  @AiLimited()
   @Post('projects/:projectId/member-skills/import-file')
   @UseInterceptors(cvFileInterceptor)
   async memberFile(

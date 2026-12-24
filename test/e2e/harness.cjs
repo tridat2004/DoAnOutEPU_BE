@@ -37,7 +37,7 @@ async function fakeAi() {
       const raw = Buffer.concat(chunks).toString('utf8');
       let body = raw;
       try { body = JSON.parse(raw); } catch { /* multipart */ }
-      calls.push({ path: req.url, body });
+      calls.push({ path: req.url, body, key: req.headers['x-api-key'] });
       const reply = replies.get(req.url);
       if (reply === undefined) return res.writeHead(503).end('{}');
       const value = typeof reply === 'function' ? await reply(body) : reply;
@@ -174,6 +174,7 @@ async function startApp({ port = 0 } = {}) {
   const home = process.cwd();
   process.chdir(folder); // uploads are stored under the working directory
   Object.assign(process.env, {
+    RATE_LIMIT_PER_MINUTE: '100000', AI_RATE_LIMIT_PER_MINUTE: '100000', AI_SERVICE_API_KEY: 'e2e-ai-key',
     DB_NAME: database, REDIS_URL: redis.url, NODE_ENV: 'test',
     AI_AGENT_BASE_URL: `http://127.0.0.1:${ai.port}`,
     SMTP_HOST: '127.0.0.1', SMTP_PORT: String(smtp.port), SMTP_SECURE: 'false', SMTP_USER: '', SMTP_PASSWORD: '',

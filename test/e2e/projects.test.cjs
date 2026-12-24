@@ -259,3 +259,17 @@ test('someone who leaves keeps their name on tasks, comments and history, and th
   await ok(t.as.manager.patch(url, { assigneeUserId: t.as.member.me.id }));
   assert.ok((await ok(t.as.manager.get(`${url}/histories`))).some((h) => h.fieldName === 'assignee' && h.oldValue === 'Former Colleague'));
 });
+
+test('the project list shows task progress to members and system admins', async () => {
+  const p = await t.newProject({}, ['member']);
+  await p.newTask({ dueDate: day(-1) });
+  await p.newTask({ dueDate: day() });
+  await p.newTask({ dueDate: day(-1), statusId: p.done.status.id });
+  await ok(t.as.padmin.delete(`${p.url}/tasks/${(await p.newTask({ dueDate: day(-1) })).id}`));
+  const empty = await t.newProject({}, ['member']);
+  for (const who of [t.as.member, t.as.sysadmin]) {
+    const find = async (project) => (await ok(who.get(`/projects?keyword=${project.projectKey}`))).find((x) => x.id === project.id).taskProgress;
+    assert.deepEqual(await find(p), { total: 3, done: 1, overdue: 1 });
+    assert.deepEqual(await find(empty), { total: 0, done: 0, overdue: 0 });
+  }
+});

@@ -305,7 +305,7 @@ Dùng khi cần giao **nhiều task cùng lúc**, tối đa 20 task mỗi lần.
 
 ## 8. Yêu cầu phi chức năng
 
-- **Bảo mật**: mật khẩu được hash bằng bcrypt; access token và refresh token lưu trong cookie httpOnly; giới hạn số lần đăng nhập sai; kiểm tra dữ liệu đầu vào; giới hạn dung lượng file.
+- **Bảo mật**: mật khẩu được hash bằng bcrypt; access token và refresh token lưu trong cookie httpOnly; giới hạn số lần đăng nhập sai theo tài khoản và theo địa chỉ IP; giới hạn số request mỗi phút theo IP và số lần gọi AI mỗi phút theo người dùng; header bảo mật (Helmet); khoá chung giữa backend và AI service khi triển khai; kiểm tra dữ liệu đầu vào; giới hạn dung lượng file.
 - **Toàn vẹn dữ liệu**: khi hai người cùng giao việc hoặc sửa một task, hệ thống phát hiện xung đột và yêu cầu tải lại.
 - **Hiệu năng**: phân trang danh sách; lưu tạm kết quả AI để không gọi lại với cùng dữ liệu.
 - **Độ sẵn sàng của AI**: có giới hạn thời gian chờ và có thể cấu hình mô hình dự phòng khi mô hình chính bận.

@@ -9,7 +9,7 @@ import { ProjectDraftService } from './project-draft.service';
 import { RecommendationService } from './recommendation.service';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { HttpModule } from '@nestjs/axios';
+import { AiHttpModule } from './ai-http.module';
 
 import { AiAssignmentService } from './ai-assignment.service';
 import { AiAssignmentController } from './ai-assignment.controller';
@@ -35,7 +35,7 @@ import { RealtimeModule } from '../realtime/realtime.module';
 @Module({
   imports: [CapacityModule,
     TalentModule,
-    HttpModule,
+    AiHttpModule,
     TasksModule,
     NotificationsModule,
     DashboardModule,

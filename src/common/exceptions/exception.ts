@@ -42,6 +42,16 @@ export const APP_ERROR_DEFINITIONS = {
       error: 'NOT_FOUND',
       message: 'Khong tim thay tai nguyen',
     },
+    tooManyRequests: {
+      statusCode: HttpStatus.TOO_MANY_REQUESTS,
+      error: 'TOO_MANY_REQUESTS',
+      message: 'Too many requests. Wait a minute and try again.',
+    },
+    tooManyAiRequests: {
+      statusCode: HttpStatus.TOO_MANY_REQUESTS,
+      error: 'TOO_MANY_AI_REQUESTS',
+      message: 'You have used the AI too often. Wait a minute and try again.',
+    },
     internalServerError: {
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
       error: 'INTERNAL_SERVER_ERROR',
@@ -775,6 +785,8 @@ export const AppErrors = {
       }),
     notFound: (message?: string) =>
       new AppException(APP_ERROR_DEFINITIONS.common.notFound, { message }),
+    tooManyRequests: () => new AppException(APP_ERROR_DEFINITIONS.common.tooManyRequests),
+    tooManyAiRequests: () => new AppException(APP_ERROR_DEFINITIONS.common.tooManyAiRequests),
     internalServerError: (message?: string) =>
       new AppException(APP_ERROR_DEFINITIONS.common.internalServerError, { message }),
   },

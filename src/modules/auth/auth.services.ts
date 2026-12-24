@@ -24,6 +24,8 @@ import { Permission } from './entities/permission.entity';
 @Injectable()
 export class AuthService {
   private readonly maxLoginAttempts = 5;
+  /** Higher than the limit per account, because a whole office can share one address. */
+  private readonly maxFailedLoginsPerIp = 30;
   private readonly loginAttemptTtlSeconds = 15 * 60;
 
   constructor(
@@ -80,7 +82,8 @@ export class AuthService {
     return `auth:login-attempt:${emailHash}`;
   }
 
-  private async recordFailedLogin(key: string) {
+  private async recordFailedLogin(key: string, ipKey?: string) {
+    if (ipKey) await this.redisService.incrementWithExpiry(ipKey, this.loginAttemptTtlSeconds);
     const attempts = await this.redisService.incrementWithExpiry(key, this.loginAttemptTtlSeconds);
 
     if (attempts >= this.maxLoginAttempts) {
@@ -203,9 +206,17 @@ export class AuthService {
     setAuthCookie(res, accessToken, refreshToken);
   }
 
-  async login(dto: LoginDto, res: Response) {
+  async login(dto: LoginDto, res: Response, ip = '') {
     const normalizedEmail = dto.email.trim().toLowerCase();
     const loginAttemptKey = this.getLoginAttemptKey(normalizedEmail);
+    // One address guessing across many accounts never fills the counter of any single account.
+    const ipAttemptKey = ip ? `auth:login-attempt-ip:${ip}` : undefined;
+    if (
+      ipAttemptKey &&
+      Number((await this.redisService.get(ipAttemptKey)) ?? 0) >= this.maxFailedLoginsPerIp
+    ) {
+      throw AppErrors.auth.tooManyLoginAttempts();
+    }
     const currentAttempts = Number((await this.redisService.get(loginAttemptKey)) ?? 0);
 
     if (currentAttempts >= this.maxLoginAttempts) {
@@ -215,7 +226,7 @@ export class AuthService {
     const user = await this.usersService.findByEmail(normalizedEmail);
 
     if (!user) {
-      await this.recordFailedLogin(loginAttemptKey);
+      await this.recordFailedLogin(loginAttemptKey, ipAttemptKey);
       throw AppErrors.auth.invalidCredentials();
     }
 
@@ -228,7 +239,7 @@ export class AuthService {
       await this.usersService.findPasswordHash(user.id),
     );
     if (!isPasswordValid) {
-      await this.recordFailedLogin(loginAttemptKey);
+      await this.recordFailedLogin(loginAttemptKey, ipAttemptKey);
       throw AppErrors.auth.invalidCredentials();
     }
 

@@ -11,6 +11,7 @@ import { RolesService } from './roles.service';
 
 import { UsersModule } from '../users/users.module';
 import { ProjectsModule } from '../projects/projects.module';
+import { AiRateLimitGuard, IpRateLimitGuard } from '../../common/guards/rate-limit.guard';
 import { RedisService } from '../../shared/redis/redis.service';
 import { AccessTokenGuard } from '../../common/guards/access-token.guard';
 import { ProjectPermissionGuard } from '../../common/guards/project-permission.guard';
@@ -37,6 +38,10 @@ import { ProjectMember } from '../projects/entities/project-member.entity';
     RedisService,
     {
       provide: APP_GUARD,
+      useClass: IpRateLimitGuard,
+    },
+    {
+      provide: APP_GUARD,
       useClass: AccessTokenGuard,
     },
     {
@@ -46,6 +51,10 @@ import { ProjectMember } from '../projects/entities/project-member.entity';
     {
       provide: APP_GUARD,
       useClass: ProjectPermissionGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: AiRateLimitGuard,
     },
   ],
   exports: [AuthService, RolesService],

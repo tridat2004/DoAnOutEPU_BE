@@ -54,11 +54,13 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async incrementWithExpiry(key: string, ttlSeconds: number) {
-    const value = await this.client.incr(key);
-    if (value === 1) {
-      await this.client.expire(key, ttlSeconds);
-    }
-    return value;
+    // One transaction, so a counter can never be left without an expiry. INCR keeps the expiry.
+    const [, value] = await this.client
+      .multi()
+      .set(key, 0, { EX: ttlSeconds, NX: true })
+      .incr(key)
+      .exec();
+    return Number(value);
   }
 
   async expire(key: string, ttlSeconds: number) {

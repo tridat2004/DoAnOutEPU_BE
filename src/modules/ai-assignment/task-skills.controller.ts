@@ -1,3 +1,4 @@
+import { AiLimited } from '../../common/guards/rate-limit.guard';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -17,6 +18,7 @@ export class TaskSkillsController {
     return successResponse({message:'Requirements confirmed',data:await this.service.save(p,t,u.id,dto)});
   }
   @RequireProjectPermissions('task.assign')
+  @AiLimited()
   @Post('suggest') async suggest(@Param('projectId',ParseUUIDPipe) p:string,@Param('taskId',ParseUUIDPipe) t:string,@CurrentUser() u:AuthenticatedUser,@Body() dto:SuggestTaskSkillsDto) {
     return successResponse({message:'Review suggested skills before confirming',data:await this.service.suggest(p,t,u.id,dto)});
   }
