@@ -9,6 +9,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Logger } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import * as cookie from 'cookie';
+import { SOCKET_OPTIONS } from '../../common/web-origin';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { JwtPayload } from '../auth/types/jwt-payload.types';
 import { UsersService } from '../users/users.service';
@@ -20,13 +21,7 @@ export type AuthenticatedSocket = Omit<Socket, 'data'> & {
     authenticated?: Promise<AuthenticatedUser | undefined>;
   };
 };
-@WebSocketGateway({
-  namespace: '/notifications',
-  cors: {
-    origin: true,
-    credentials: true,
-  },
-})
+@WebSocketGateway(SOCKET_OPTIONS)
 export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server!: Server;

@@ -1,7 +1,7 @@
+import { IfPresent, Trim } from '../../../common/validation/decorators';
 import {
   IsEmail,
   IsNotEmpty,
-  IsOptional,
   IsString,
   Matches,
   MaxLength,
@@ -9,17 +9,18 @@ import {
 } from 'class-validator';
 
 export class UpdateManagedUserDto {
-  @IsOptional()
+  @IfPresent()
   @IsEmail({}, { message: 'Email khong hop le' })
   email?: string;
 
-  @IsOptional()
+  @IfPresent()
+  @Trim()
   @IsString({ message: 'Full name phai la chuoi' })
   @IsNotEmpty({ message: 'Full name khong duoc de trong' })
   @MaxLength(150, { message: 'Full name toi da 150 ky tu' })
   fullName?: string;
 
-  @IsOptional()
+  @IfPresent()
   @IsString({ message: 'Username phai la chuoi' })
   @MinLength(3, { message: 'Username toi thieu 3 ky tu' })
   @MaxLength(100, { message: 'Username toi da 100 ky tu' })

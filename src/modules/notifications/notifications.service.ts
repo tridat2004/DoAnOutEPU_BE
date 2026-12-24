@@ -226,11 +226,11 @@ export class NotificationsService {
         }
 
         try {
-            await this.notificationRepository.remove(notification);
+            await this.notificationRepository.delete(notificationId);
 
             this.notificationsGateway.pushDeletedNotification(
                 currentUser.id,
-                notification.id,
+                notificationId,
             );
 
             const unreadCount = await this.getUnreadCountValue(currentUser.id);
@@ -239,7 +239,7 @@ export class NotificationsService {
             return successResponse({
                 message: 'Delete notification successfully',
                 data: {
-                    id: notification.id,
+                    id: notificationId,
                 },
             });
         } catch (error) {

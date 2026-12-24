@@ -1,3 +1,4 @@
+import { Trim } from '../../../common/validation/decorators';
 import {
   IsInt,
   IsNotEmpty,
@@ -17,6 +18,7 @@ export class CreateTaskStatusDto {
   })
   code: string;
 
+  @Trim()
   @IsString({ message: 'name phai la chuoi' })
   @IsNotEmpty({ message: 'name khong duoc de trong' })
   @MaxLength(100, { message: 'name toi da 100 ky tu' })

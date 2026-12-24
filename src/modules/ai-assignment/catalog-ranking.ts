@@ -27,7 +27,7 @@ export async function rankCatalogCandidates(tx: EntityManager, projectId: string
         COUNT(*) FILTER (WHERE t.due_date<(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)::int AS overdue
       FROM tasks t JOIN projects p ON p.id=t.project_id JOIN task_statuses s ON s.id=t.status_id
       WHERE t.assignee_user_id IN (SELECT id FROM eligible) AND t.id<>$2 AND t.deleted_at IS NULL
-        AND p.deleted_at IS NULL AND p.archived_at IS NULL AND s.code<>'done' GROUP BY t.assignee_user_id
+        AND p.deleted_at IS NULL AND p.archived_at IS NULL AND NOT s.is_done GROUP BY t.assignee_user_id
     ), components AS (
       SELECT e.*,m.required,m.matched,m.skill_score,COALESCE(w.open,0) AS open,COALESCE(w.overdue,0) AS overdue,
         CASE WHEN e.hours=0 THEN 0 ELSE GREATEST(0,1-COALESCE(w.open,0)::numeric/GREATEST(e.hours::numeric/4,1)) END AS workload_score,

@@ -1,6 +1,6 @@
+import { IsDateOnly } from '../../../common/validation/decorators';
 import { Transform } from 'class-transformer';
 import {
-  IsDateString,
   IsIn,
   IsInt,
   IsOptional,
@@ -30,11 +30,11 @@ export class ListProjectTasksDto {
   keyword?: string;
 
   @IsOptional()
-  @IsDateString({}, { message: 'dueFrom khong hop le' })
+  @IsDateOnly('dueFrom khong hop le')
   dueFrom?: string;
 
   @IsOptional()
-  @IsDateString({}, { message: 'dueTo khong hop le' })
+  @IsDateOnly('dueTo khong hop le')
   dueTo?: string;
 
   @IsOptional()

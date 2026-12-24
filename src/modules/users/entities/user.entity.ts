@@ -21,7 +21,8 @@ export class User extends BaseEntity {
   @Column({ name: 'full_name', type: 'varchar', length: 150 })
   fullName: string;
 
-  @Column({ name: 'password_hash', type: 'varchar', length: 255 })
+  /** Not loaded unless asked for, so it cannot end up in a response by accident. */
+  @Column({ name: 'password_hash', type: 'varchar', length: 255, select: false })
   passwordHash: string;
 
   @Column({ name: 'avatar_url', type: 'varchar', length: 500, nullable: true })

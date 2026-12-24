@@ -7,6 +7,7 @@ import {
 } from '@nestjs/websockets';
 import { Server } from 'socket.io';
 import { validate as validateUUID } from 'uuid';
+import { SOCKET_OPTIONS } from '../../common/web-origin';
 import { SystemRole } from '../auth/constants/system-role.constant';
 import { AuthenticatedSocket } from '../notifications/notifications.gateway';
 import { ProjectMembersService } from '../projects/project-members.service';
@@ -16,7 +17,7 @@ import { ProjectMembersService } from '../projects/project-members.service';
  * browser refetches through the API, so permissions are always checked there.
  * Shares the namespace (and authentication) of NotificationsGateway.
  */
-@WebSocketGateway({ namespace: '/notifications', cors: { origin: true, credentials: true } })
+@WebSocketGateway(SOCKET_OPTIONS)
 export class BoardGateway {
   @WebSocketServer()
   server?: Server;

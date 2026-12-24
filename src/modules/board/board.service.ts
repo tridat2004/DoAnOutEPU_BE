@@ -1,3 +1,4 @@
+import { isDoneName } from '../tasks/done-status';
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -101,6 +102,7 @@ export class BoardService {
           status: {
             id: column.status.id,
             code: column.status.code,
+            isDone: column.status.isDone,
             name: column.name,
             color: column.color,
             position: column.position,
@@ -340,6 +342,7 @@ export class BoardService {
             manager.create(TaskStatus, {
               code: `column_${randomUUID().replaceAll('-', '').slice(0, 20)}`,
               name: column.name,
+              isDone: column.status.isDone,
               color: column.color ?? undefined,
               position: column.position,
             }),
@@ -475,6 +478,7 @@ export class BoardService {
       manager.create(TaskStatus, {
         code: `column_${randomUUID().replaceAll('-', '').slice(0, 20)}`,
         name: input.name,
+        isDone: isDoneName(input.name),
         color: input.color ?? undefined,
         position: input.position,
       }),

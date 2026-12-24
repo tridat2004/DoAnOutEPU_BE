@@ -1,3 +1,4 @@
+import { removeStoredFiles } from '../../common/utils/uploaded-files.util';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
@@ -387,7 +388,9 @@ export class TaskCommentsService {
     this.ensureCanManageComment(comment, currentUser);
 
     try {
+      const fileUrls = (comment.attachments ?? []).map((attachment) => attachment.fileUrl);
       await this.taskCommentRepository.remove(comment);
+      await removeStoredFiles(fileUrls);
 
       return successResponse({
         message: 'Xoa comment thanh cong',

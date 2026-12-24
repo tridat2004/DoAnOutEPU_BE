@@ -36,7 +36,7 @@ test('catalog task skill lifecycle, cache, permissions, SQL ranking and assignme
   }
   const project=await save(Project,{name:'Test',projectKey:'TEST',owner,status:'ACTIVE'});
   for(const user of [a,b,c,inactive,viewer])await save(Member,{project,user,role:user===viewer?viewRole:role,joinedAt:new Date()});
-  const taskType=await save(TaskType,{code:'task',name:'Task'}),status=await save(Status,{code:'todo',name:'Todo',position:0}),done=await save(Status,{code:'done',name:'Done',position:1}),priority=await save(Priority,{code:'medium',name:'Medium',weight:1});
+  const taskType=await save(TaskType,{code:'task',name:'Task'}),status=await save(Status,{code:'todo',name:'Todo',position:0}),done=await save(Status,{code:'done',name:'Done',position:1,isDone:true}),priority=await save(Priority,{code:'medium',name:'Medium',weight:1});
   let number=0;
   const makeTask=(extra={})=>save(Task,{project,taskType,status,priority,reporter:owner,title:'Build login',description:'Password login',taskCode:'TEST-'+(++number),...extra});
   const task=await makeTask();

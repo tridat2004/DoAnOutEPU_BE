@@ -1,9 +1,9 @@
+import { removeStoredFiles } from '../../common/utils/uploaded-files.util';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
-import { unlink } from 'fs/promises';
 import { access } from 'fs/promises';
-import { join, resolve, sep } from 'path';
+import { resolve, sep } from 'path';
 
 import { Task } from './entities/task.entity';
 import { User } from '../users/entities/user.entity';
@@ -156,7 +156,7 @@ export class TaskAttachmentsService {
 
     try {
       await this.taskCommentAttachmentRepository.remove(attachment);
-      await this.safeDeletePhysicalFile(attachment.fileUrl);
+      await removeStoredFiles([attachment.fileUrl]);
 
       return successResponse({
         message: 'Xoa tep dinh kem task thanh cong',
@@ -235,19 +235,5 @@ export class TaskAttachmentsService {
 
   private getDownloadUrl(projectId: string, taskId: string, attachmentId: string) {
     return `/api/v1/projects/${projectId}/tasks/${taskId}/attachments/${attachmentId}/download`;
-  }
-
-  private async safeDeletePhysicalFile(fileUrl: string) {
-    if (!fileUrl.startsWith('/uploads/')) return;
-
-    const relativePath = fileUrl.replace(/^\//, '');
-    const physicalPath = join(process.cwd(), relativePath);
-
-    try {
-      await unlink(physicalPath);
-    } catch {
-      // Không throw vì DB đã xóa rồi.
-      // File vật lý không tồn tại thì bỏ qua.
-    }
   }
 }

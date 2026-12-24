@@ -25,7 +25,7 @@ export class CapacityService {
   return tx.query(`SELECT t.assignee_user_id AS "userId",t.start_date::text AS "startDate",t.due_date::text AS "dueDate",t.remaining_hours AS "remainingHours",t.estimated_hours AS "estimatedHours"
     FROM tasks t JOIN projects p ON p.id=t.project_id JOIN task_statuses s ON s.id=t.status_id
     WHERE t.assignee_user_id=ANY($1::uuid[]) AND NOT (t.id=ANY($2::uuid[])) AND t.deleted_at IS NULL
-      AND p.deleted_at IS NULL AND p.archived_at IS NULL AND s.code<>'done'`,[userIds,excludeTaskIds]);
+      AND p.deleted_at IS NULL AND p.archived_at IS NULL AND NOT s.is_done`,[userIds,excludeTaskIds]);
  }
  async forecasts(userIds:string[],start:string|null|undefined,end:string|null|undefined,incoming?:ScheduledWork,excludeTaskId?:string,tx=this.db.manager){
   if(!userIds.length)return new Map<string,ReturnType<typeof forecast>>();
@@ -57,7 +57,7 @@ export class CapacityService {
   const project=await this.authorize(projectId,userId,'project.manage_members');
   const tasks=await this.db.query(`SELECT t.id,t.title,t.description,t.start_date::text AS "startDate",t.due_date::text AS "dueDate",st.content_hash
     FROM tasks t JOIN task_statuses status ON status.id=t.status_id LEFT JOIN task_skill_state st ON st.task_id=t.id
-    WHERE t.project_id=$1 AND t.deleted_at IS NULL AND status.code<>'done'`,[projectId]);
+    WHERE t.project_id=$1 AND t.deleted_at IS NULL AND NOT status.is_done`,[projectId]);
   const current=tasks.filter((t:{title:string;description:string|null;content_hash:string})=>t.content_hash===createHash('sha256').update(JSON.stringify([t.title,t.description ?? ''])).digest('hex'));
   const requirements:{skillId:string;name:string;level:number}[]=current.length?await this.db.query(`SELECT s.id AS "skillId",s.name,MAX(ts.required_level)::int AS level FROM task_skills ts JOIN skills s ON s.id=ts.skill_id WHERE ts.task_id=ANY($1::uuid[]) GROUP BY s.id`,[current.map((t:{id:string})=>t.id)]):[];
   const start=project.startDate ?? (tasks.length&&tasks.every((t:ScheduledWork)=>t.startDate)?tasks.map((t:ScheduledWork)=>t.startDate).sort()[0]:null);
@@ -93,7 +93,7 @@ export class CapacityService {
   const [counts]=await this.db.query(`SELECT COUNT(*) FILTER(WHERE t.assignee_user_id IS NULL)::int AS unassigned,
     COUNT(*) FILTER(WHERE t.due_date<$2::date)::int AS overdue,
     COUNT(*) FILTER(WHERE t.start_date IS NULL OR t.due_date IS NULL OR COALESCE(t.remaining_hours,t.estimated_hours) IS NULL)::int AS "missingSchedule"
-    FROM tasks t JOIN task_statuses s ON s.id=t.status_id WHERE t.project_id=$1 AND t.deleted_at IS NULL AND s.code<>'done'`,[projectId,start]);
+    FROM tasks t JOIN task_statuses s ON s.id=t.status_id WHERE t.project_id=$1 AND t.deleted_at IS NULL AND NOT s.is_done`,[projectId,start]);
   return {startDate:start,endDate:end,...counts,members:members.map(m=>({...m,capacity:loads.get(m.id)}))};
  }
 }

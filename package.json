@@ -15,6 +15,7 @@
     "lint": "eslint \"src/**/*.ts\" --fix",
     "format": "prettier --write \"src/**/*.ts\"",
     "test": "node --require ts-node/register --test test/*.test.cjs",
+    "test:e2e": "node --require ts-node/register/transpile-only --test --test-concurrency=4 test/e2e/*.test.cjs",
     "seed:scenario": "node --require ts-node/register src/database/seeds/seed-scenario.ts",
     "seed:demo:reset": "node --require ts-node/register scripts/reset-demo.cjs"
   },
@@ -67,6 +68,7 @@
     "eslint-config-prettier": "^10.0.1",
     "eslint-plugin-prettier": "^5.2.2",
     "prettier": "^3.4.2",
+    "socket.io-client": "^4.8.4",
     "ts-node": "^10.9.2",
     "typescript": "^5.7.3"
   }

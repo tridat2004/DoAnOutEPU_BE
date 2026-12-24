@@ -1,3 +1,4 @@
+import { DiscardUploadsOnErrorInterceptor } from '../../common/interceptors/discard-uploads-on-error.interceptor';
 import {
   Controller,
   Delete,
@@ -35,6 +36,7 @@ export class TaskAttachmentsController {
   @RequireProjectPermissions('task.update')
   @Post()
   @UseInterceptors(
+    DiscardUploadsOnErrorInterceptor,
     FilesInterceptor('files', 10, {
       storage: diskStorage({
         destination: (_req, _file, cb) => {

@@ -40,12 +40,12 @@ test('dashboard statuses on disposable PostgreSQL', { skip: !process.env.RUN_TAL
     // Review and Done share a position, like the seeded data; the board decides the real order.
     const status = {};
     for (const [code, name, position] of [['todo', 'To Do', 0], ['done', 'Done', 2], ['review', 'Review', 2], ['column_x', 'To Do', 0], ['column_y', 'Blocked', 1]])
-      status[code] = await repo(TaskStatus).save({ code, name, position, color: '#000000' });
+      status[code] = await repo(TaskStatus).save({ code, name, position, color: '#000000', isDone: code === 'done' });
     const project = async (key) => repo(Project).save({ name: key, projectKey: key, owner: user });
     const board = async (owner, name, isDefault, codes) => {
       const saved = await repo(Board).save({ project: owner, name, isDefault, position: isDefault ? 0 : 1 });
       for (const [position, code] of codes.entries())
-        await repo(BoardColumn).save({ board: saved, status: status[code], name: code === 'review' ? 'QA check' : status[code].name, position });
+        await repo(BoardColumn).save({ board: saved, status: status[code], name: code === 'review' ? 'QA check' : status[code].name, color: code === 'review' ? '#123456' : null, position });
     };
     const a = await project('AAA');
     const b = await project('BBB');
@@ -66,6 +66,8 @@ test('dashboard statuses on disposable PostgreSQL', { skip: !process.env.RUN_TAL
         ['todo', 'To Do', 2], ['review', 'QA check', 0], ['done', 'Done', 0], ['column_y', 'Blocked', 1],
       ]);
       assert.equal(result.totalTasks, 3);
+      // A column's own colour wins; without one the status colour is used.
+      assert.deepEqual(result.byStatus.map((s) => s.color), ['#000000', '#123456', '#000000', '#000000']);
     });
 
     await t.test('does not show statuses of other projects', async () => {

@@ -23,6 +23,10 @@ export class TaskStatus extends BaseEntity {
   @Column({ type: 'int', default: 0 })
   position: number;
 
+  /** Tasks with this status are finished, whatever the column is called. */
+  @Column({ name: 'is_done', type: 'boolean', default: false })
+  isDone: boolean;
+
   @OneToMany(() => Task, (task) => task.status)
   tasks: Task[];
 

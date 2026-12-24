@@ -1,5 +1,5 @@
+import { IsDateOnly, Trim } from '../../../common/validation/decorators';
 import {
-  IsDateString,
   IsEnum,
   IsNotEmpty,
   IsOptional,
@@ -10,9 +10,10 @@ import {
 import { ProjectStatus } from '../constants/project-status.constant';
 
 export class CreateProjectDto {
+  @Trim()
   @IsString({ message: 'Name must be a string' })
   @IsNotEmpty({ message: 'Name is required' })
-  @MaxLength(255, { message: 'Name must not exceed 255 characters' })
+  @MaxLength(150, { message: 'Name must not exceed 150 characters' })
   name: string;
 
   @IsString({ message: 'Project key must be a string' })
@@ -29,11 +30,11 @@ export class CreateProjectDto {
   description?: string;
 
   @IsOptional()
-  @IsDateString({}, { message: 'startDate khong hop le' })
+  @IsDateOnly('startDate khong hop le')
   startDate?: string;
 
   @IsOptional()
-  @IsDateString({}, { message: 'endDate khong hop le' })
+  @IsDateOnly('endDate khong hop le')
   endDate?: string;
 
   @IsOptional()

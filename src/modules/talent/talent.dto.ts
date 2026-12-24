@@ -1,4 +1,5 @@
 ﻿import { Type, Transform } from 'class-transformer';
+import { IfPresent } from '../../common/validation/decorators';
 import {
   ArrayMaxSize,
   ArrayUnique,
@@ -56,9 +57,9 @@ export class AdminSkillQueryDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit?: number;
 }
 export class UpdateSkillDto {
-  @IsOptional() @Transform(trim) @IsString() @Length(1, 100) name?: string;
-  @IsOptional() @Transform(trim) @IsString() @MaxLength(60) category?: string;
-  @IsOptional() @IsIn(['approved', 'pending']) status?: 'approved' | 'pending';
+  @IfPresent() @Transform(trim) @IsString() @Length(1, 100) name?: string;
+  @IfPresent() @Transform(trim) @IsString() @MaxLength(60) category?: string;
+  @IfPresent() @IsIn(['approved', 'pending']) status?: 'approved' | 'pending';
 }
 export class MergeSkillDto {
   @IsUUID() targetId!: string;

@@ -1,26 +1,29 @@
-import { IsOptional, IsString, MaxLength, ValidateIf, IsDateString, IsEnum } from 'class-validator';
+import { IsOptional, IsString, MaxLength, IsNotEmpty, IsEnum } from 'class-validator';
+import { IfPresent, IsDateOnly, Trim } from '../../../common/validation/decorators';
 import { ProjectStatus } from '../constants/project-status.constant';
 
 export class UpdateProjectDto {
-  @IsOptional()
+  @IfPresent()
+  @Trim()
   @IsString({ message: 'Name must be a string' })
-  @ValidateIf((_, value) => value !== undefined)
+  @IsNotEmpty({ message: 'Name is required' })
   @MaxLength(150, { message: 'Name must not exceed 150 characters' })
   name?: string;
 
-  @IsOptional()
+  @IfPresent()
   @IsString({ message: 'Description must be a string' })
+  @MaxLength(1000, { message: 'Description must not exceed 1000 characters' })
   description?: string;
 
   @IsOptional()
-  @IsDateString({}, { message: 'startDate khong hop le' })
+  @IsDateOnly('startDate khong hop le')
   startDate?: string | null;
 
   @IsOptional()
-  @IsDateString({}, { message: 'endDate khong hop le' })
+  @IsDateOnly('endDate khong hop le')
   endDate?: string | null;
 
-  @IsOptional()
+  @IfPresent()
   @IsEnum(ProjectStatus, { message: 'status khong hop le' })
   status?: ProjectStatus;
 }

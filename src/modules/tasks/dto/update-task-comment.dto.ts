@@ -1,7 +1,3 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { CreateTaskCommentDto } from './create-task-comment.dto';
 
-export class UpdateTaskCommentDto {
-  @IsString()
-  @IsNotEmpty()
-  content: string;
-}
+export class UpdateTaskCommentDto extends CreateTaskCommentDto {}

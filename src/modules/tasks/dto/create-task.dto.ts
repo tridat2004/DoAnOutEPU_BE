@@ -1,3 +1,4 @@
+import { Trim } from '../../../common/validation/decorators';
 import { IsBoolean, Max } from 'class-validator';
 import {
   IsInt,
@@ -15,6 +16,7 @@ export class CreateTaskDto {
   @IsOptional() @IsInt() @Min(0) @Max(100000) remainingHours?: number | null;
   @IsOptional() @IsBoolean() allowOverload?: boolean;
 
+  @Trim()
   @IsString({ message: 'Tieu de task phai la chuoi' })
   @IsNotEmpty({ message: 'Tieu de task khong duoc de trong' })
   @MaxLength(255, { message: 'Tieu de task toi da 255 ky tu' })
@@ -51,5 +53,6 @@ export class CreateTaskDto {
   @IsOptional()
   @IsInt({ message: 'estimatedHours phai la so nguyen' })
   @Min(0, { message: 'estimatedHours phai lon hon hoac bang 0' })
+  @Max(100000, { message: 'estimatedHours toi da 100000' })
   estimatedHours?: number;
 }

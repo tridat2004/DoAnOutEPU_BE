@@ -118,7 +118,7 @@ export class RecommendationService {
       SELECT x.assignee_user_id AS "userId", array_agg(x.title ORDER BY x.n) AS titles FROM (
         SELECT t.assignee_user_id, t.title, row_number() OVER (PARTITION BY t.assignee_user_id ORDER BY t.updated_at DESC, t.id) AS n
         FROM tasks t JOIN task_statuses s ON s.id=t.status_id
-        WHERE t.project_id=$1 AND t.assignee_user_id=ANY($2::uuid[]) AND t.deleted_at IS NULL AND s.code='done'
+        WHERE t.project_id=$1 AND t.assignee_user_id=ANY($2::uuid[]) AND t.deleted_at IS NULL AND s.is_done
       ) x WHERE x.n<=5 GROUP BY x.assignee_user_id`, [projectId, userIds]);
     return new Map(rows.map(r => [r.userId, r.titles]));
   }
@@ -180,7 +180,7 @@ export class RecommendationService {
         if (!member || !isEligible(member)) throw new ConflictException('Candidate is no longer eligible. Recalculate suggestions.');
         const alreadyApplied = checkAssignmentVersion(log, task.updatedAt, dto.expectedTaskUpdatedAt, dto.userId, task.assignee?.id ?? null);
         if (alreadyApplied) return {taskId, assigneeUserId: dto.userId, taskUpdatedAt: task.updatedAt.toISOString(), alreadyApplied};
-        if (task.status.code !== 'done') await this.capacity.check(dto.userId,task,taskId,dto.allowOverload,tx);
+        if (!task.status.isDone) await this.capacity.check(dto.userId,task,taskId,dto.allowOverload,tx);
         const previous = task.assignee;
         let notificationId: string | undefined;
         if (previous?.id !== dto.userId) {

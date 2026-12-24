@@ -1,3 +1,4 @@
+import { Trim } from '../../../common/validation/decorators';
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsEmail,
@@ -22,6 +23,7 @@ export class RegisterDto {
     example: 'Nguyen Van A',
     maxLength: 150,
   })
+  @Trim()
   @IsString({ message: 'Full name phai la chuoi' })
   @IsNotEmpty({ message: 'Full name khong duoc de trong' })
   @MaxLength(150, { message: 'Full name toi da 150 ky tu' })
@@ -52,6 +54,8 @@ export class RegisterDto {
   })
   @IsString({ message: 'Password phai la chuoi' })
   @MinLength(8, { message: 'Password phai co it nhat 8 ky tu' })
+  // bcrypt ignores everything after 72 bytes.
+  @MaxLength(72, { message: 'Password toi da 72 ky tu' })
   @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/, {
     message: 'Password phai co chu hoa, chu thuong, so va ky tu dac biet',
   })

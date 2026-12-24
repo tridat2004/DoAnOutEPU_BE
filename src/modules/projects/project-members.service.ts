@@ -66,7 +66,7 @@ export class ProjectMembersService {
     const user = await this.userRepository.findOne({
       where: { id: dto.userId }
     });
-    if (!user) throw AppErrors.auth.userNotFound();
+    if (!user) throw AppErrors.users.userNotFound();
 
     if (!user.isActive) throw AppErrors.auth.accountDisabled();
 
@@ -289,16 +289,17 @@ export class ProjectMembersService {
       throw AppErrors.project.ownerRemovalNotAllowed();
     }
     try {
+      const removedId = member.id; // remove() clears it
       await this.projectMemberRepository.remove(member);
       await this.activityService.log({
         actor: currentUserEntity,
         project,
         actionType: ActivityAction.PROJECT_MEMBER_REMOVED,
         targetType: ActivityTargetType.MEMBER,
-        targetId: member.id,
+        targetId: removedId,
         message: `${currentUserEntity.fullName} da xoa ${member.user.fullName} khoi project ${project.name}`,
         metadata: {
-          memberId: member.id,
+          memberId: removedId,
           removedUserId: member.user.id,
           removedUserFullName: member.user.fullName,
         },
@@ -306,7 +307,7 @@ export class ProjectMembersService {
       return successResponse({
         message: 'Xoa thanh vien khoi project thanh cong',
         data: {
-          id: member.id,
+          id: removedId,
           projectId,
           removedUserId: member.user.id,
           removedBy: currentUser.id,

@@ -1,3 +1,4 @@
+import { DiscardUploadsOnErrorInterceptor } from '../../common/interceptors/discard-uploads-on-error.interceptor';
 import {
   Body,
   Controller,
@@ -48,6 +49,7 @@ export class TaskCommentsController {
   @RequireProjectPermissions('task.comment')
   @Post()
   @UseInterceptors(
+    DiscardUploadsOnErrorInterceptor,
     FilesInterceptor('files', 10, {
       storage: diskStorage({
         destination: (_req, _file, cb) => {

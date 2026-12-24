@@ -1,3 +1,4 @@
+import { containsPattern } from '../../common/utils/like.util';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, Repository } from 'typeorm';
@@ -51,6 +52,15 @@ export class UsersService {
     });
   }
 
+  /** The only way to load the password hash. */
+  async findPasswordHash(id: string) {
+    const user = await this.userRepository.findOne({
+      where: { id },
+      select: { id: true, passwordHash: true },
+    });
+    return user?.passwordHash ?? '';
+  }
+
   countUsers() {
     return this.userRepository.count();
   }
@@ -89,12 +99,12 @@ export class UsersService {
         qb.andWhere(
           new Brackets((subQb) => {
             subQb
-              .where('user.email ILIKE :keyword', { keyword: `%${keyword}%` })
+              .where('user.email ILIKE :keyword', { keyword: containsPattern(keyword) })
               .orWhere('user.username ILIKE :keyword', {
-                keyword: `%${keyword}%`,
+                keyword: containsPattern(keyword),
               })
               .orWhere('user.full_name ILIKE :keyword', {
-                keyword: `%${keyword}%`,
+                keyword: containsPattern(keyword),
               });
           }),
         );
@@ -149,7 +159,7 @@ export class UsersService {
 
   async updateStatus(userId: string, isActive: boolean) {
     const user = await this.findById(userId);
-    if (!user) throw AppErrors.auth.userNotFound();
+    if (!user) throw AppErrors.users.userNotFound();
 
     user.isActive = isActive;
     return this.userRepository.save(user);
@@ -157,7 +167,7 @@ export class UsersService {
 
   async updateSystemRole(userId: string, systemRole: SystemRole) {
     const user = await this.findById(userId);
-    if (!user) throw AppErrors.auth.userNotFound();
+    if (!user) throw AppErrors.users.userNotFound();
 
     user.systemRole = systemRole;
     return this.userRepository.save(user);
@@ -165,7 +175,7 @@ export class UsersService {
 
   async updatePasswordHash(userId: string, passwordHash: string) {
     const user = await this.findById(userId);
-    if (!user) throw AppErrors.auth.userNotFound();
+    if (!user) throw AppErrors.users.userNotFound();
 
     user.passwordHash = passwordHash;
     return this.userRepository.save(user);
@@ -177,7 +187,7 @@ export class UsersService {
     }
 
     const user = await this.findById(userId);
-    if (!user) throw AppErrors.auth.userNotFound();
+    if (!user) throw AppErrors.users.userNotFound();
 
     if (input.email !== undefined) {
       const existingEmail = await this.findByEmail(input.email);

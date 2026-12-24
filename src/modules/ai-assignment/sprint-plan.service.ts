@@ -1,6 +1,6 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import type { Response } from 'express';
-import type { Readable } from 'stream';
+import { Readable } from 'stream';
 import { HttpService } from '@nestjs/axios';
 import { ArrayMaxSize, ArrayUnique, IsArray, IsOptional, IsUUID } from 'class-validator';
 import { isAxiosError } from 'axios';
@@ -257,6 +257,8 @@ export class SprintPlanService {
           }
         }
       }
+      // The agent stopped without a plan; say so instead of leaving the client waiting.
+      if (!finished) sendError(AppErrors.sprintAgent.unavailable());
     } catch (error) {
       if (timedOut) sendError(AppErrors.sprintAgent.timeout());
       else if (!res.writableEnded && !res.destroyed) sendError(this.mapError(error));
@@ -281,7 +283,7 @@ export class SprintPlanService {
         t.estimated_hours AS "estimatedHours",t.assignee_user_id AS "assigneeId",u.full_name AS "assigneeName"
       FROM tasks t JOIN task_statuses s ON s.id=t.status_id LEFT JOIN priorities pr ON pr.id=t.priority_id
       LEFT JOIN users u ON u.id=t.assignee_user_id
-      WHERE t.project_id=$1 AND t.deleted_at IS NULL AND s.code<>'done'
+      WHERE t.project_id=$1 AND t.deleted_at IS NULL AND NOT s.is_done
         AND (CASE WHEN $2::uuid[] IS NULL THEN t.assignee_user_id IS NULL ELSE t.id=ANY($2::uuid[]) END)
       ORDER BY COALESCE(pr.weight,0) DESC,t.due_date NULLS LAST,t.task_code LIMIT $3`,
       [projectId, dto.taskIds?.length ? dto.taskIds : null, SPRINT_PLAN_MAX_TASKS],
@@ -401,10 +403,19 @@ export class SprintPlanService {
     if (!isAxiosError(error)) return AppErrors.sprintAgent.unavailable();
     const status = error.response?.status ?? 0;
     this.logger.warn(
-      `Sprint agent upstream error: status=${status || 'none'} code=${error.code ?? 'none'} detail=${JSON.stringify(error.response?.data ?? null).slice(0, 500)}`,
+      `Sprint agent upstream error: status=${status || 'none'} code=${error.code ?? 'none'} detail=${describeBody(error.response?.data)}`,
     );
     if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT')
       return AppErrors.sprintAgent.timeout();
     return errorForStatus(status);
   }
+}
+
+/** A streamed error body is a socket, which cannot be turned into JSON. */
+function describeBody(data: unknown): string {
+  if (data instanceof Readable) {
+    data.destroy();
+    return '(stream)';
+  }
+  return JSON.stringify(data ?? null).slice(0, 500);
 }

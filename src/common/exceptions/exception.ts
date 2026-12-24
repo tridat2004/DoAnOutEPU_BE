@@ -320,6 +320,11 @@ export const APP_ERROR_DEFINITIONS = {
       error: 'TASK_ASSIGNEE_NOT_IN_PROJECT',
       message: 'Nguoi duoc giao khong thuoc project nay',
     },
+    assigneeDisabled: {
+      statusCode: HttpStatus.BAD_REQUEST,
+      error: 'TASK_ASSIGNEE_DISABLED',
+      message: 'Tai khoan cua nguoi duoc giao da bi khoa',
+    },
     parentTaskNotFound: {
       statusCode: HttpStatus.NOT_FOUND,
       error: 'PARENT_TASK_NOT_FOUND',
@@ -701,6 +706,11 @@ export const APP_ERROR_DEFINITIONS = {
     },
   },
   users: {
+    userNotFound: {
+      statusCode: HttpStatus.NOT_FOUND,
+      error: 'USER_NOT_FOUND',
+      message: 'Nguoi dung khong ton tai',
+    },
     userLoadFailed: {
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
       error: 'USER_LOAD_FAILED',
@@ -851,6 +861,7 @@ export const AppErrors = {
     priorityNotFound: () => new AppException(APP_ERROR_DEFINITIONS.task.priorityNotFound),
     assigneeNotFound: () => new AppException(APP_ERROR_DEFINITIONS.task.assigneeNotFound),
     assigneeNotInProject: () => new AppException(APP_ERROR_DEFINITIONS.task.assigneeNotInProject),
+    assigneeDisabled: () => new AppException(APP_ERROR_DEFINITIONS.task.assigneeDisabled),
     parentTaskNotFound: () => new AppException(APP_ERROR_DEFINITIONS.task.parentTaskNotFound),
     parentTaskDifferentProject: () =>
       new AppException(APP_ERROR_DEFINITIONS.task.parentTaskDifferentProject),
@@ -994,6 +1005,7 @@ export const AppErrors = {
       new AppException(APP_ERROR_DEFINITIONS.dashboard.dashboardLoadFailed),
   },
   users: {
+    userNotFound: () => new AppException(APP_ERROR_DEFINITIONS.users.userNotFound),
     userLoadFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.users.userLoadFailed),
   },

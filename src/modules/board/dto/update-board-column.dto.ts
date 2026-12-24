@@ -1,3 +1,4 @@
+import { IfPresent, Trim } from '../../../common/validation/decorators';
 import {
   IsHexColor,
   IsInt,
@@ -10,13 +11,14 @@ import {
 } from 'class-validator';
 
 export class UpdateBoardColumnDto {
-  @IsOptional()
+  @IfPresent()
+  @Trim()
   @IsString({ message: 'name phai la chuoi' })
   @IsNotEmpty({ message: 'name khong duoc de trong' })
   @MaxLength(100, { message: 'name toi da 100 ky tu' })
   name?: string;
 
-  @IsOptional()
+  @IfPresent()
   @IsHexColor({ message: 'color phai la ma mau hex' })
   color?: string;
 

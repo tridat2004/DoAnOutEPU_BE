@@ -28,7 +28,7 @@ export class TalentService {
       const items=await tx.query(`SELECT u.id,u.full_name AS "fullName",u.username,u.email,u.is_active AS "isActive",u.system_role AS "systemRole",
         COALESCE(up.bio,'') AS bio,up.availability_hours AS "availabilityHours",
         (SELECT count(*)::int FROM project_members pm JOIN projects p ON p.id=pm.project_id WHERE pm.user_id=u.id AND p.deleted_at IS NULL AND p.archived_at IS NULL) AS "projectCount",
-        (SELECT count(*)::int FROM tasks t JOIN projects p ON p.id=t.project_id JOIN task_statuses st ON st.id=t.status_id WHERE t.assignee_user_id=u.id AND t.deleted_at IS NULL AND p.deleted_at IS NULL AND p.archived_at IS NULL AND st.code<>'done') AS "openTasks",
+        (SELECT count(*)::int FROM tasks t JOIN projects p ON p.id=t.project_id JOIN task_statuses st ON st.id=t.status_id WHERE t.assignee_user_id=u.id AND t.deleted_at IS NULL AND p.deleted_at IS NULL AND p.archived_at IS NULL AND NOT st.is_done) AS "openTasks",
         COALESCE((SELECT jsonb_agg(jsonb_build_object('id',sk.id,'name',sk.name,'level',x.level) ORDER BY sk.name)
           FROM (SELECT catalog_id,LEAST(5,GREATEST(1,ROUND(MAX(level_score)/20.0)))::int AS level FROM user_skills WHERE user_id=u.id GROUP BY catalog_id) x JOIN skills sk ON sk.id=x.catalog_id),'[]'::jsonb) AS skills
         FROM users u LEFT JOIN user_profiles up ON up.user_id=u.id WHERE ${where} ORDER BY u.full_name,u.id LIMIT $4 OFFSET $5`,[...args,limit,(page-1)*limit]);

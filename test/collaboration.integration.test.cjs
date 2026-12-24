@@ -58,7 +58,7 @@ test('mentions, due reminders and password reset on disposable PostgreSQL', { sk
     const priority = await repo('priorities').save({ code: 'medium', name: 'Medium', weight: 2 });
     const taskType = await repo('task_types').save({ code: 'task', name: 'Task' });
     const todo = await repo('task_statuses').save({ code: 'todo', name: 'To Do', position: 0, color: '#000000' });
-    const done = await repo('task_statuses').save({ code: 'done', name: 'Done', position: 1, color: '#000000' });
+    const done = await repo('task_statuses').save({ code: 'done', name: 'Done', isDone: true, position: 1, color: '#000000' });
     let number = 0;
     const task = (data) => repo(Task).save({ project, taskCode: `PPP-${++number}`, title: 'T', taskType, priority, status: todo, reporter: ann, position: 0, ...data });
 

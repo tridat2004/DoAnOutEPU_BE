@@ -223,7 +223,10 @@ export class AuthService {
       throw AppErrors.auth.accountDisabled();
     }
 
-    const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
+    const isPasswordValid = await bcrypt.compare(
+      dto.password,
+      await this.usersService.findPasswordHash(user.id),
+    );
     if (!isPasswordValid) {
       await this.recordFailedLogin(loginAttemptKey);
       throw AppErrors.auth.invalidCredentials();
@@ -422,7 +425,8 @@ export class AuthService {
     if (Number((await this.redisService.get(attemptKey)) ?? 0) >= this.maxLoginAttempts) {
       throw AppErrors.auth.tooManyLoginAttempts();
     }
-    if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) {
+    const currentHash = await this.usersService.findPasswordHash(userId);
+    if (!(await bcrypt.compare(dto.currentPassword, currentHash))) {
       await this.recordFailedLogin(attemptKey);
       throw AppErrors.auth.currentPasswordIncorrect();
     }

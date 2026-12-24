@@ -7,7 +7,7 @@ export function setAuthCookie(
     accessToken: string,
     refreshToken: string,
 ){
-    const sameSite =(process.env.COOKIE_SAM_SITE as 'lax' | 'strict' | 'none') || 'lax';
+    const sameSite =(process.env.COOKIE_SAME_SITE as 'lax' | 'strict' | 'none') || 'lax';
     const secure = process.env.COOKIE_SECURE === 'true' || isPod;
     const domain = process.env.COOKIE_DOMAIN || undefined;
     

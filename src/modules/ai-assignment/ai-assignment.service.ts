@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserSkill } from './entities/user-skill.entity';
 import { User } from '../users/entities/user.entity';
@@ -33,6 +33,8 @@ const AI_ONE_SHOT_TIMEOUT_MS = 75000;
 
 @Injectable()
 export class AiAssignmentService {
+  private readonly logger = new Logger(AiAssignmentService.name);
+
   constructor(
     @InjectRepository(UserSkill)
     private readonly userSkillRepository: Repository<UserSkill>,
@@ -268,7 +270,7 @@ export class AiAssignmentService {
       .leftJoin('task.status', 'status')
       .where('task.project_id = :projectId', { projectId })
       .andWhere('task.assignee_user_id IS NOT NULL')
-      .andWhere('status.code != :done', { done: 'done' })
+      .andWhere('status.is_done = false')
       .groupBy('task.assignee_user_id')
       .getRawMany<{ userId: string; openCount: number }>();
 
@@ -709,8 +711,9 @@ export class AiAssignmentService {
 
       return response.data;
     } catch (error: any) {
-      console.log('AI PROJECT SUMMARY ERROR STATUS:', error?.response?.status);
-      console.log('AI PROJECT SUMMARY ERROR DATA:', error?.response?.data);
+      this.logger.warn(
+        `AI project summary failed: ${error?.response?.status ?? error?.message} ${JSON.stringify(error?.response?.data ?? '')}`,
+      );
       throw AppErrors.aiAssignment.projectSummaryFailed();
     }
   }
@@ -844,8 +847,9 @@ export class AiAssignmentService {
 
       return response.data;
     } catch (error: any) {
-      console.log('AI PROJECT RISK ERROR STATUS:', error?.response?.status);
-      console.log('AI PROJECT RISK ERROR DATA:', error?.response?.data);
+      this.logger.warn(
+        `AI project risk failed: ${error?.response?.status ?? error?.message} ${JSON.stringify(error?.response?.data ?? '')}`,
+      );
       throw AppErrors.aiAssignment.projectRiskSummaryFailed();
     }
   }
@@ -905,8 +909,8 @@ export class AiAssignmentService {
       const workload = await this.taskRepository
         .createQueryBuilder('task')
         .leftJoin('task.status', 'status')
-        .select(`SUM(CASE WHEN status.code != 'done' THEN 1 ELSE 0 END)`, 'openCount')
-        .addSelect(`SUM(CASE WHEN status.code = 'done' THEN 1 ELSE 0 END)`, 'doneCount')
+        .select(`SUM(CASE WHEN NOT status.is_done THEN 1 ELSE 0 END)`, 'openCount')
+        .addSelect(`SUM(CASE WHEN status.is_done THEN 1 ELSE 0 END)`, 'doneCount')
         .where('task.project_id = :projectId', { projectId })
         .andWhere('task.assignee_user_id = :assigneeUserId', {
           assigneeUserId: task.assignee.id,

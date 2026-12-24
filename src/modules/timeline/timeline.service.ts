@@ -67,6 +67,7 @@ export class TimelineService {
           id: status.id,
           code: status.code,
           name: status.name,
+          isDone: status.isDone,
           color: status.color ?? null,
           position: status.position ?? null,
         })),
@@ -85,6 +86,7 @@ export class TimelineService {
                 id: task.status.id,
                 code: task.status.code,
                 name: task.status.name,
+                isDone: task.status.isDone,
                 color: task.status.color ?? null,
                 position: task.status.position ?? null,
               }

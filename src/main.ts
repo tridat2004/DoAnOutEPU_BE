@@ -1,33 +1,11 @@
-import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import cookieParser from 'cookie-parser';
-import { GlobalExceptionFilter } from './common/exceptions/exception-handler';
-import { AppErrors } from './common/exceptions/exception';
 import { AppModule } from './app.module';
+import { API_PREFIX, configureApp } from './app.setup';
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  const globalPrefix = 'api/v1';
-
-  app.setGlobalPrefix(globalPrefix);
-
-  app.use(cookieParser());
-
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      transform: true,
-      forbidNonWhitelisted: true,
-      exceptionFactory: (errors) => AppErrors.common.validation(errors),
-    }),
-  );
-
-  app.useGlobalFilters(new GlobalExceptionFilter());
-
-  app.enableCors({
-    origin: 'http://localhost:5173',
-    credentials: true,
-  });
+  configureApp(app);
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Task Core Service API')
@@ -46,7 +24,7 @@ async function bootstrap() {
 
   const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
 
-  SwaggerModule.setup(`${globalPrefix}/docs`, app, swaggerDocument, {
+  SwaggerModule.setup(`${API_PREFIX}/docs`, app, swaggerDocument, {
     customSiteTitle: 'Task Core Service Docs',
     swaggerOptions: {
       persistAuthorization: true,

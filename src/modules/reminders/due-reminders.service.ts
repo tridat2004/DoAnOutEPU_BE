@@ -43,7 +43,7 @@ export class DueRemindersService implements OnApplicationBootstrap, OnModuleDest
        JOIN projects p ON p.id = t.project_id
        JOIN task_statuses s ON s.id = t.status_id
        JOIN users u ON u.id = t.assignee_user_id
-       WHERE t.due_date IN ($1::date, $2::date) AND s.code <> 'done' AND u.is_active
+       WHERE t.due_date IN ($1::date, $2::date) AND NOT s.is_done AND u.is_active
          AND t.deleted_at IS NULL AND p.deleted_at IS NULL AND p.archived_at IS NULL
          AND EXISTS (SELECT 1 FROM project_members m WHERE m.project_id = p.id AND m.user_id = u.id)
        ORDER BY t.due_date, t.task_code`,

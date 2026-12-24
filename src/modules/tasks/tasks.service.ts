@@ -1,3 +1,6 @@
+import { todayInVietnam } from '../capacity/capacity.math';
+import { containsPattern } from '../../common/utils/like.util';
+import { isDoneName } from './done-status';
 import { CapacityService } from '../capacity/capacity.service';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -132,14 +135,6 @@ export class TasksService {
       relations: { board: { project: true }, status: true },
     });
     if (!boardColumn) throw AppErrors.task.boardColumnNotFound();
-    if (boardColumn.wipLimit) {
-      const currentTaskCount = await this.taskRepository.count({
-        where: { boardColumn: { id: boardColumn.id } },
-      });
-      if (currentTaskCount >= boardColumn.wipLimit) {
-        throw AppErrors.task.boardColumnWipLimitReached();
-      }
-    }
 
     const priority = dto.priorityId
       ? await this.priorityRepository.findOne({
@@ -164,6 +159,15 @@ export class TasksService {
     try {
       const savedTask = await this.dataSource.transaction(async (manager) => {
         await this.lockProjectTaskOrdering(manager, project.id);
+
+        // Counted under the lock, or tasks created at the same moment would all pass.
+        if (
+          boardColumn.wipLimit &&
+          (await manager.count(Task, { where: { boardColumn: { id: boardColumn.id } } })) >=
+            boardColumn.wipLimit
+        ) {
+          throw AppErrors.task.boardColumnWipLimitReached();
+        }
 
         const taskCode = await this.generateNextTaskCode(project.projectKey, project.id, manager);
 
@@ -194,7 +198,7 @@ export class TasksService {
           position: Number(positionResult?.maxPosition ?? -1) + 1,
         });
 
-        if (assignee && status.code !== 'done') await this.capacity.check(assignee.id, task, undefined, dto.allowOverload, manager);
+        if (assignee && !status.isDone) await this.capacity.check(assignee.id, task, undefined, dto.allowOverload, manager);
         const saved = await manager.save(Task, task);
 
         await this.activityService.log(
@@ -290,7 +294,7 @@ export class TasksService {
       }
 
       if (query.keyword?.trim()) {
-        const keyword = `%${query.keyword.trim()}%`;
+        const keyword = containsPattern(query.keyword);
 
         qb.andWhere(
           new Brackets((subQb) => {
@@ -316,16 +320,16 @@ export class TasksService {
         });
       }
 
+      const today = todayInVietnam(); // the database clock may be in another time zone
       if (query.quickFilter === 'overdue') {
-        qb.andWhere('task.due_date < CURRENT_DATE').andWhere('status.code != :doneStatus', {
-          doneStatus: 'done',
-        });
+        qb.andWhere('task.due_date < :today', { today }).andWhere('status.is_done = false');
       }
 
       if (query.quickFilter === 'due_soon') {
         qb.andWhere(
-          `task.due_date BETWEEN CURRENT_DATE AND (CURRENT_DATE + INTERVAL '7 days')`,
-        ).andWhere('status.code != :doneStatus', { doneStatus: 'done' });
+          `task.due_date BETWEEN CAST(:today AS date) AND (CAST(:today AS date) + INTERVAL '7 days')`,
+          { today },
+        ).andWhere('status.is_done = false');
       }
 
       qb.orderBy('status.position', 'ASC')
@@ -410,7 +414,7 @@ export class TasksService {
       }
 
       if (query.keyword?.trim()) {
-        const keyword = `%${query.keyword.trim()}%`;
+        const keyword = containsPattern(query.keyword);
         qb.andWhere(
           new Brackets((subQb) => {
             subQb
@@ -474,6 +478,7 @@ export class TasksService {
         ? {
             id: task.status.id,
             code: task.status.code,
+            isDone: task.status.isDone,
             name: task.status.name,
             color: task.status.color,
             position: task.boardColumn?.position ?? task.status.position,
@@ -642,7 +647,11 @@ export class TasksService {
         }
         task.assignee = null;
       } else {
-        const nextAssignee = await this.resolveAssignee(projectId, dto.assigneeUserId);
+        // Someone who left the project or was locked may keep the task, but cannot be given it.
+        const nextAssignee =
+          task.assignee?.id === dto.assigneeUserId
+            ? task.assignee
+            : await this.resolveAssignee(projectId, dto.assigneeUserId);
 
         if (!task.assignee || task.assignee.id !== nextAssignee.id) {
           changes.push({
@@ -668,7 +677,7 @@ export class TasksService {
       } else {
         const parentTask = await this.resolveParentTask(projectId, dto.parentTaskId);
 
-        if (parentTask.id === task.id) {
+        if (await this.isSelfOrDescendant(parentTask.id, task.id)) {
           throw AppErrors.task.invalidParentTask();
         }
 
@@ -724,11 +733,14 @@ export class TasksService {
       }
     }
     this.capacity.validate(task);
+    if (!changes.length) {
+      return successResponse({ message: 'Task khong thay doi', data: task });
+    }
     try {
       const updatedTask = await this.dataSource.transaction(async (manager) => {
         const current = await manager.getRepository(Task).findOne({where:{id:task.id},lock:{mode:'pessimistic_write'}});
         if (!current || current.updatedAt.getTime() !== task.updatedAt.getTime()) throw new AppException({statusCode:409,error:'TASK_CHANGED',message:'Task changed. Refresh before saving.'});
-        if (task.assignee && task.status.code !== 'done' && changes.some(c=>['assignee','startDate','dueDate','estimatedHours','remainingHours'].includes(c.fieldName)))
+        if (task.assignee && !task.status.isDone && changes.some(c=>['assignee','startDate','dueDate','estimatedHours','remainingHours'].includes(c.fieldName)))
           await this.capacity.check(task.assignee.id,task,task.id,dto.allowOverload,manager);
         const savedTask = await manager.save(Task, task);
 
@@ -1214,6 +1226,7 @@ export class TasksService {
       const taskStatus = this.taskStatusRepository.create({
         code: normalizedCode,
         name: normalizedName,
+        isDone: isDoneName(normalizedName),
         color: dto.color?.trim() || undefined,
         position: dto.position,
       });
@@ -1273,6 +1286,7 @@ export class TasksService {
     });
 
     if (!membership) throw AppErrors.task.assigneeNotInProject();
+    if (!assignee.isActive) throw AppErrors.task.assigneeDisabled();
 
     return assignee;
   }
@@ -1314,6 +1328,18 @@ export class TasksService {
     }
 
     return parentTask;
+  }
+
+  /** True when `candidateId` is the task itself or sits somewhere below it. */
+  private async isSelfOrDescendant(candidateId: string, taskId: string) {
+    const rows: unknown[] = await this.dataSource.query(
+      `WITH RECURSIVE ancestors(id, parent_id) AS (
+         SELECT id, parent_task_id FROM tasks WHERE id = $1
+         UNION SELECT t.id, t.parent_task_id FROM tasks t JOIN ancestors a ON t.id = a.parent_id
+       ) SELECT 1 FROM ancestors WHERE id = $2`,
+      [candidateId, taskId],
+    );
+    return rows.length > 0;
   }
 
   private async generateNextTaskCode(
@@ -1367,6 +1393,7 @@ export class TasksService {
       status: {
         id: status.id,
         code: status.code,
+        isDone: status.isDone,
         name: status.name,
         color: status.color,
         position: task.boardColumn?.position ?? status.position,

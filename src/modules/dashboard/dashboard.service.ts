@@ -113,9 +113,10 @@ export class DashboardService {
       color: string | null;
       position: number;
       count: number;
+      isDone: boolean;
     }[] = await this.taskRepository.query(
       `WITH board_status AS (
-         SELECT DISTINCT ON (bc.status_id) bc.status_id, bc.name, bc.position
+         SELECT DISTINCT ON (bc.status_id) bc.status_id, bc.name, bc.color, bc.position
          FROM board_columns bc JOIN boards b ON b.id = bc.board_id
          WHERE b.project_id = $1 AND b.is_default
          ORDER BY bc.status_id, bc.position
@@ -123,8 +124,10 @@ export class DashboardService {
          SELECT status_id, COUNT(*)::int AS count FROM tasks
          WHERE project_id = $1 AND deleted_at IS NULL GROUP BY status_id
        )
-       SELECT s.id, s.code, COALESCE(bs.name, s.name) AS name, s.color,
-         COALESCE(bs.position, s.position) AS position, COALESCE(tc.count, 0) AS count
+       SELECT s.id, s.code, COALESCE(bs.name, s.name) AS name,
+         COALESCE(bs.color, s.color) AS color,
+         COALESCE(bs.position, s.position) AS position, COALESCE(tc.count, 0) AS count,
+         s.is_done AS "isDone"
        FROM task_statuses s
        LEFT JOIN board_status bs ON bs.status_id = s.id
        LEFT JOIN task_count tc ON tc.status_id = s.id
@@ -200,11 +203,11 @@ export class DashboardService {
       .leftJoin('task.status', 'status')
       .select('task.assignee_user_id', 'userId')
       .addSelect(
-        `SUM(CASE WHEN status.code = 'done' THEN 1 ELSE 0 END)`,
+        `SUM(CASE WHEN status.is_done THEN 1 ELSE 0 END)`,
         'doneCount',
       )
       .addSelect(
-        `SUM(CASE WHEN status.code != 'done' THEN 1 ELSE 0 END)`,
+        `SUM(CASE WHEN NOT status.is_done THEN 1 ELSE 0 END)`,
         'openCount',
       )
       .addSelect('COUNT(task.id)', 'totalAssignedCount')
@@ -277,7 +280,7 @@ export class DashboardService {
       .leftJoin('task.status', 'status')
       .where('task.project_id = :projectId', { projectId })
       .andWhere('task.due_date IS NOT NULL')
-      .andWhere('status.code != :done', { done: 'done' });
+      .andWhere('status.is_done = false');
 
     const [overdueTasks, dueToday, dueThisWeek] = await Promise.all([
       baseQuery

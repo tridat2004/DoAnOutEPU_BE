@@ -47,6 +47,17 @@ Lenh nay seed ma tran permission, project `DEMO` va cac tai khoan:
 
 Mat khau chung lay tu `SEED_DEFAULT_PASSWORD`. Seed co the chay lai ma khong tao trung du lieu.
 
+## Chạy test
+
+```bash
+npm test            # test nhanh, không cần database
+npm run test:e2e    # chạy cả API thật qua HTTP, khoảng 1 phút
+```
+
+`test:e2e` cần PostgreSQL và Redis đang bật. Mỗi file test tự tạo một database riêng rồi xoá khi xong, dùng AI giả và máy chủ mail giả, nên không đụng dữ liệu đang có, không tốn quota Gemini và không gửi mail thật. Đặt `E2E_LOG=1` để xem log của ứng dụng.
+
+Test giao diện nằm trong repo frontend.
+
 ## Thư viện chính đang dùng
 
 - `@nestjs/common`

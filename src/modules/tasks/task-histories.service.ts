@@ -72,6 +72,11 @@ export class TaskHistoriesService {
   }
 
   async getHistories(projectId: string, taskId: string) {
+    const found = await this.taskHistoryRepository.manager.exists(Task, {
+      where: { id: taskId, project: { id: projectId } },
+    });
+    if (!found) throw AppErrors.task.taskNotFound();
+
     const histories = await this.taskHistoryRepository.find({
       where: {
         task: {

@@ -63,8 +63,8 @@ Một user có thể có role khác nhau ở các project khác nhau.
 
 | Role | Mô tả |
 |------|-------|
-| `admin` (Project Admin) | Toàn quyền trong project. Người tạo project có role này và là chủ project (owner) |
-| `manager` | Có cùng bộ quyền với Project Admin |
+| `admin` (Project Admin) | Toàn quyền trong project |
+| `manager` | Có cùng bộ quyền với Project Admin. Người tạo project có role này và là chủ project (owner) |
 | `member` | Tạo, sửa task, kéo thả, comment |
 | `viewer` | Chỉ xem |
 
@@ -103,6 +103,7 @@ Mọi tài khoản đang hoạt động đều tạo được project mới.
 - Trạng thái: `PLANNING`, `ACTIVE`, `ON_HOLD`, `COMPLETED`.
 - Project đã lưu trữ chỉ được xem, không được sửa.
 - Thành viên có thể tự rời project, trừ chủ project.
+- Khi một người rời hoặc bị xóa khỏi project, task, bình luận và lịch sử vẫn giữ tên họ. Người đó không xem được project nữa và không được giao thêm task. Task chưa xong do Manager giao lại cho người khác.
 
 ### 3.3 Mời thành viên
 Quản lý thêm người đã có tài khoản, hoặc mời người mới qua email:
@@ -293,7 +294,7 @@ Dùng khi cần giao **nhiều task cùng lúc**, tối đa 20 task mỗi lần.
 
 ## 7. Quy tắc nghiệp vụ quan trọng
 
-1. Task chỉ được giao cho thành viên của project đó.
+1. Task chỉ được giao cho thành viên của project đó tại thời điểm giao.
 2. Chủ project không thể rời hoặc bị xóa khỏi project, và không thể bị đổi role.
 3. Không xóa cứng user, chỉ khóa tài khoản. Dữ liệu và lịch sử cũ được giữ nguyên.
 4. Project và task dùng **xóa mềm**, có thể khôi phục.

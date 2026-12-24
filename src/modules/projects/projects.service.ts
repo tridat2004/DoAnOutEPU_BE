@@ -1,3 +1,4 @@
+import { containsPattern } from '../../common/utils/like.util';
 import { archivedPermissions } from '../../common/guards/archived-project';
 import { Injectable } from '@nestjs/common';
 import { Brackets, DataSource, In, Repository } from 'typeorm';
@@ -69,6 +70,7 @@ export class ProjectsService {
 
     const existingProject = await this.projectRepository.findOne({
       where: { projectKey: normalizedProjectKey },
+      withDeleted: true, // the key stays taken, so the project can still be restored
     });
 
     if (existingProject) {
@@ -293,8 +295,8 @@ export class ProjectsService {
         qb.andWhere(
           new Brackets((subQb) => {
             subQb
-              .where('project.name ILIKE :keyword', { keyword: `%${keyword}%` })
-              .orWhere('project.projectKey ILIKE :keyword', { keyword: `%${keyword}%` });
+              .where('project.name ILIKE :keyword', { keyword: containsPattern(keyword) })
+              .orWhere('project.projectKey ILIKE :keyword', { keyword: containsPattern(keyword) });
           }),
         );
       }
@@ -352,8 +354,8 @@ export class ProjectsService {
       membershipQb.andWhere(
         new Brackets((subQb) => {
           subQb
-            .where('project.name ILIKE :keyword', { keyword: `%${keyword}%` })
-            .orWhere('project.projectKey ILIKE :keyword', { keyword: `%${keyword}%` });
+            .where('project.name ILIKE :keyword', { keyword: containsPattern(keyword) })
+            .orWhere('project.projectKey ILIKE :keyword', { keyword: containsPattern(keyword) });
         }),
       );
     }
@@ -424,7 +426,7 @@ export class ProjectsService {
     }
 
     if (nextName !== undefined) project.name = nextName;
-    if (nextDescription !== undefined) project.description = nextDescription || undefined;
+    if (nextDescription !== undefined) project.description = nextDescription || null;
     if (nextStartDate !== undefined) project.startDate = nextStartDate || null;
     if (nextEndDate !== undefined) project.endDate = nextEndDate || null;
     if (dto.status !== undefined) project.status = dto.status;
@@ -606,7 +608,7 @@ export class ProjectsService {
         .take(limit);
 
       if (query.keyword?.trim()) {
-        const keyword = `%${query.keyword.trim()}%`;
+        const keyword = containsPattern(query.keyword);
         qb.andWhere(
           new Brackets((subQb) => {
             subQb
@@ -741,6 +743,7 @@ export class ProjectsService {
 
     try {
       await this.dataSource.transaction(async (manager) => {
+        const memberId = membership.id; // remove() clears it
         await manager.remove(ProjectMember, membership);
         await this.activityService.log(
           {
@@ -748,10 +751,10 @@ export class ProjectsService {
             project,
             actionType: ActivityAction.PROJECT_MEMBER_REMOVED,
             targetType: ActivityTargetType.MEMBER,
-            targetId: membership.id,
+            targetId: memberId,
             message: `${membership.user.fullName} da roi project ${project.name}`,
             metadata: {
-              memberId: membership.id,
+              memberId,
               removedUserId: membership.user.id,
               selfLeave: true,
             },

@@ -19,7 +19,7 @@ export class Project extends BaseEntity {
   projectKey: string;
 
   @Column({ type: 'text', nullable: true })
-  description?: string;
+  description?: string | null;
 
   @Column({ name: 'start_date', type: 'date', nullable: true })
   startDate!: string | null;

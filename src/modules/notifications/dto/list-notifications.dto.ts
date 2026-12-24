@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 
 export class ListNotificationsDto {
   @IsOptional()
@@ -22,6 +22,7 @@ export class ListNotificationsDto {
     if (value === 'false') return false;
     return value;
   })
+  @IsBoolean({ message: 'isRead must be true or false' })
   isRead?: boolean;
 
   @IsOptional()
