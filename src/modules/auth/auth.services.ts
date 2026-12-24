@@ -450,6 +450,8 @@ export class AuthService {
     const passwordHash = await this.hashPassword(password);
     const user = await this.usersService.updatePasswordHash(userId, passwordHash);
     await this.redisService.deleteByPattern(`auth:refresh:${userId}:*`);
+    // Someone who forgot their password has usually locked themselves out by guessing.
+    await this.redisService.del(this.getLoginAttemptKey(user.email));
 
     return successResponse({
       message: 'Reset mat khau thanh cong',

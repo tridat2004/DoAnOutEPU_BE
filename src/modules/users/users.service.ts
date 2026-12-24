@@ -5,7 +5,7 @@ import { Brackets, Repository } from 'typeorm';
 import { User } from './entities/user.entity';
 import { ProjectMember } from '../projects/entities/project-member.entity';
 import { ListUsersDto } from './dto/list-users.dto';
-import { successResponse } from '../../common/response';
+import { successPaginationResponse } from '../../common/response';
 import { AppErrors, AppException } from '../../common/exceptions/exception';
 import { SystemRole } from '../auth/constants/system-role.constant';
 
@@ -59,6 +59,7 @@ export class UsersService {
   async findAll(query: ListUsersDto, isAdmin = false) {
     const keyword = query.keyword?.trim();
     const limit = query.limit ?? 20;
+    const page = query.page ?? 1;
     const onlyActive = isAdmin ? (query.onlyActive ?? true) : true;
 
     try {
@@ -76,6 +77,8 @@ export class UsersService {
           'user.updatedAt',
         ])
         .orderBy('user.fullName', 'ASC')
+        .addOrderBy('user.id', 'ASC')
+        .skip((page - 1) * limit)
         .take(limit);
 
       if (onlyActive) {
@@ -108,9 +111,9 @@ export class UsersService {
         );
       }
 
-      const users = await qb.getMany();
+      const [users, total] = await qb.getManyAndCount();
 
-      return successResponse({
+      return successPaginationResponse({
         message: 'Lay danh sach user thanh cong',
         data: users.map((user) => ({
           id: user.id,
@@ -118,8 +121,13 @@ export class UsersService {
           username: user.username,
           fullName: user.fullName,
           avatarUrl: user.avatarUrl,
-          ...(isAdmin && { isActive: user.isActive, systemRole: user.systemRole }),
+          ...(isAdmin && {
+            isActive: user.isActive,
+            systemRole: user.systemRole,
+            createdAt: user.createdAt,
+          }),
         })),
+        meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
       });
     } catch {
       throw AppErrors.users.userLoadFailed();

@@ -23,7 +23,7 @@ export class AdminUsersController {
 
   @Get()
   findAll(@Query() query: ListUsersDto) {
-    return this.usersService.findAll(query);
+    return this.usersService.findAll(query, true);
   }
 
   @Post()
