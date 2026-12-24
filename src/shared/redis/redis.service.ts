@@ -29,6 +29,14 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   async get(key: string) {
     return this.client.get(key);
   }
+  /** Returns the value and deletes the key in one step. */
+  async take(key: string) {
+    return this.client.getDel(key);
+  }
+  /** Returns true for the one caller that created the key. */
+  async setIfAbsent(key: string, value: string, ttlSeconds: number) {
+    return (await this.client.set(key, value, { EX: ttlSeconds, NX: true })) === 'OK';
+  }
   async del(key: string) {
     return this.client.del(key);
   }

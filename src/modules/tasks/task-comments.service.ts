@@ -1,11 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 
 import { TaskComment } from './entities/task-comment.entity';
 import { TaskCommentAttachment } from './entities/task-comment-attachment.entity';
 import { Task } from './entities/task.entity';
 import { User } from '../users/entities/user.entity';
+import { ProjectMember } from '../projects/entities/project-member.entity';
+import { mentionedUserIds } from './mentions';
 import { CreateTaskCommentDto } from './dto/create-task-comment.dto';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { AppErrors, AppException } from '../../common/exceptions/exception';
@@ -34,6 +36,8 @@ type UploadedCommentFile = {
 
 @Injectable()
 export class TaskCommentsService {
+  private readonly logger = new Logger(TaskCommentsService.name);
+
   constructor(
     @InjectRepository(TaskComment)
     private readonly taskCommentRepository: Repository<TaskComment>,
@@ -51,7 +55,42 @@ export class TaskCommentsService {
     private readonly taskHistoriesService: TaskHistoriesService,
     private readonly notificationsService: NotificationsService,
     private readonly activityService: ActivityService,
+    @InjectRepository(ProjectMember)
+    private readonly projectMemberRepository: Repository<ProjectMember>,
   ) {}
+
+  /**
+   * Notifies people mentioned in the comment, except the author and anyone outside the project.
+   * The comment is already saved, so a failed notification is logged instead of failing the request.
+   */
+  private async notifyMentions(
+    userIds: string[],
+    actor: { id: string; fullName: string },
+    task: Task,
+  ) {
+    const notified = new Set<string>();
+    const others = userIds.filter((id) => id !== actor.id);
+    if (!others.length) return notified;
+    try {
+      const members = await this.projectMemberRepository.find({
+        where: { project: { id: task.project.id }, user: { id: In(others), isActive: true } },
+        relations: { user: true },
+      });
+      for (const { user } of members) {
+        await this.notificationsService.notifyTaskMentioned(
+          user.id,
+          actor.fullName,
+          task.taskCode,
+          task.id,
+          task.project.id,
+        );
+        notified.add(user.id);
+      }
+    } catch (error) {
+      this.logger.error(`Mention notifications for ${task.taskCode} failed: ${String(error)}`);
+    }
+    return notified;
+  }
 
   async createComment(
     projectId: string,
@@ -113,6 +152,7 @@ export class TaskCommentsService {
         await this.taskCommentAttachmentRepository.save(attachments);
       }
 
+      const mentioned = await this.notifyMentions(mentionedUserIds(comment.content), author, task);
       const receiverIds = new Set<string>();
 
       if (task.assignee?.id && task.assignee.id !== author.id) {
@@ -124,6 +164,7 @@ export class TaskCommentsService {
       }
 
       for (const receiverId of receiverIds) {
+        if (mentioned.has(receiverId)) continue; // one notification per comment is enough
         await this.notificationsService.notifyTaskCommented(
           receiverId,
           author.fullName,
@@ -292,8 +333,13 @@ export class TaskCommentsService {
     this.ensureCanManageComment(comment, currentUser);
 
     try {
+      const alreadyMentioned = mentionedUserIds(comment.content);
       comment.content = dto.content.trim();
       const saved = await this.taskCommentRepository.save(comment);
+      const newlyMentioned = mentionedUserIds(saved.content).filter(
+        (id) => !alreadyMentioned.includes(id),
+      );
+      await this.notifyMentions(newlyMentioned, currentUser, comment.task);
 
       return successResponse({
         message: 'Cap nhat comment thanh cong',

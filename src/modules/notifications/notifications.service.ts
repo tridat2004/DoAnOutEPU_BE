@@ -288,6 +288,39 @@ export class NotificationsService {
         });
     }
 
+    async notifyTaskMentioned(
+        userId: string,
+        actorName: string,
+        taskCode: string,
+        taskId: string,
+        projectId: string,
+    ) {
+        return this.createAndPush(userId, {
+            type: NotificationType.TASK_MENTIONED,
+            title: 'You were mentioned in a comment',
+            message: `${actorName} mentioned you on ${taskCode}`,
+            relatedUrl: `/projects/${projectId}/tasks/${taskId}`,
+            metadataJson: { actorName, taskId, taskCode, projectId },
+        });
+    }
+
+    async notifyTaskDueSoon(
+        userId: string,
+        taskCode: string,
+        taskId: string,
+        projectId: string,
+        dueDate: string,
+        isToday: boolean,
+    ) {
+        return this.createAndPush(userId, {
+            type: NotificationType.TASK_DUE_SOON,
+            title: isToday ? 'Task due today' : 'Task due tomorrow',
+            message: `${taskCode} is due ${isToday ? 'today' : 'tomorrow'} and is not done yet`,
+            relatedUrl: `/projects/${projectId}/tasks/${taskId}`,
+            metadataJson: { taskId, taskCode, projectId, dueDate },
+        });
+    }
+
     async notifyProjectMemberAdded(
         userId: string,
         projectName: string,

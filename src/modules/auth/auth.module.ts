@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.services';
+import { PasswordResetService } from './password-reset.service';
 import { RolesController } from './roles.controller';
 import { RolesService } from './roles.service';
 
@@ -31,6 +32,7 @@ import { ProjectMember } from '../projects/entities/project-member.entity';
   controllers: [AuthController, RolesController, AdminUsersController],
   providers: [
     AuthService,
+    PasswordResetService,
     RolesService,
     RedisService,
     {

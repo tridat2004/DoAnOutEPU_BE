@@ -145,6 +145,11 @@ export const APP_ERROR_DEFINITIONS = {
       error: 'PASSWORD_UNCHANGED',
       message: 'Mat khau moi phai khac mat khau hien tai',
     },
+    passwordResetInvalid: {
+      statusCode: HttpStatus.BAD_REQUEST,
+      error: 'PASSWORD_RESET_INVALID',
+      message: 'Lien ket dat lai mat khau khong hop le hoac da het han',
+    },
     passwordHashFailed: {
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
       error: 'PASSWORD_HASH_FAILED',
@@ -791,6 +796,7 @@ export const AppErrors = {
     currentPasswordIncorrect: () =>
       new AppException(APP_ERROR_DEFINITIONS.auth.currentPasswordIncorrect),
     passwordUnchanged: () => new AppException(APP_ERROR_DEFINITIONS.auth.passwordUnchanged),
+    passwordResetInvalid: () => new AppException(APP_ERROR_DEFINITIONS.auth.passwordResetInvalid),
     passwordHashFailed: () => new AppException(APP_ERROR_DEFINITIONS.auth.passwordHashFailed),
     accountCreationFailed: () => new AppException(APP_ERROR_DEFINITIONS.auth.accountCreationFailed),
     accountUpdateFailed: () => new AppException(APP_ERROR_DEFINITIONS.auth.accountUpdateFailed),

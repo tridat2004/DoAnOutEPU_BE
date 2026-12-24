@@ -12,6 +12,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { BoardModule } from './modules/board/board.module';
 import { TimelineModule } from './modules/timeline/timeline.module';
 import { ActivityModule } from './modules/activity/activity.module';
+import { RemindersModule } from './modules/reminders/reminders.module';
 import { HealthController } from './health.controller';
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { HealthController } from './health.controller';
     BoardModule,
     TimelineModule,
     ActivityModule,
+    RemindersModule,
   ],
   controllers: [HealthController],
 })

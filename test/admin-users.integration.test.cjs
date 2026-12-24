@@ -33,6 +33,7 @@ test('admin user management on disposable PostgreSQL', { skip: !process.env.RUN_
       get: async (key) => cache.get(key) ?? null,
       set: async (key, value) => void cache.set(key, value),
       del: async (key) => void cache.delete(key),
+      take: async (key) => { const value = cache.get(key) ?? null; cache.delete(key); return value; },
       deleteByPattern: async (pattern) => { for (const key of cache.keys()) if (key.startsWith(pattern.replace('*', ''))) cache.delete(key); },
       incrementWithExpiry: async (key) => { cache.set(key, String(Number(cache.get(key) ?? 0) + 1)); return Number(cache.get(key)); },
     };

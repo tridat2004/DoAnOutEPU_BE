@@ -94,7 +94,8 @@ Mọi tài khoản đang hoạt động đều tạo được project mới.
 ### 3.1 Xác thực và tài khoản
 - Đăng nhập, đăng xuất, tự đổi mật khẩu.
 - Nhập sai mật khẩu 5 lần thì bị chặn 15 phút.
-- Người quên mật khẩu liên hệ Admin để đặt lại.
+- Người quên mật khẩu yêu cầu liên kết đặt lại qua email. Liên kết dùng được một lần và hết hạn sau 30 phút. Đặt lại xong thì mọi thiết bị bị đăng xuất.
+- Màn hình quên mật khẩu trả lời giống nhau dù email có tài khoản hay không, để không lộ ai có tài khoản. Mỗi tài khoản nhận tối đa 3 email trong 15 phút.
 - Admin tạo tài khoản, sửa thông tin, khóa hoặc mở khóa, đặt lại mật khẩu, đổi role hệ thống.
 
 ### 3.2 Project
@@ -136,7 +137,7 @@ Khi thêm thành viên, hệ thống gợi ý tối đa 5 người ngoài projec
 | Kỹ năng yêu cầu | Tối đa 20 kỹ năng, mỗi kỹ năng có mức từ 1 đến 5 |
 | File đính kèm | Tối đa 20 MB mỗi file |
 
-Chức năng đi kèm: kéo thả giữa các cột, comment có file đính kèm (tối đa 10 MB mỗi file) và reaction, lịch sử thay đổi, thùng rác.
+Chức năng đi kèm: kéo thả giữa các cột, comment có file đính kèm (tối đa 10 MB mỗi file), reaction và @mention thành viên project, lịch sử thay đổi, thùng rác.
 
 ### 3.6 Các cách xem và lọc
 - **List**: tìm theo từ khóa; lọc theo trạng thái, độ ưu tiên, người làm.
@@ -146,7 +147,9 @@ Chức năng đi kèm: kéo thả giữa các cột, comment có file đính kè
 ### 3.7 Thông báo
 Thông báo trong ứng dụng, hiện ngay khi:
 - Được giao task
-- Task có comment mới
+- Task có comment mới (gửi cho người làm và người tạo task)
+- Được nhắc tên (@mention) trong comment. Chỉ thành viên project nhận được. Khi sửa comment, chỉ người mới được nhắc thêm nhận thông báo
+- Task được giao đến hạn hôm nay hoặc ngày mai mà chưa xong. Hệ thống kiểm tra mỗi giờ, mỗi người được nhắc một lần cho mỗi hạn
 - Hạn của task thay đổi
 - Được thêm vào project
 
@@ -413,14 +416,9 @@ Mã nguồn, dữ liệu từng lượt chạy và báo cáo nằm trong thư m�
 
 ## 10. Hướng phát triển
 
-**Làm tiếp theo**
-- @mention đồng nghiệp trong comment và gửi thông báo cho người được nhắc
-
-**Để sau**
-- Quên mật khẩu, tự đặt lại qua email
 - Nhãn (label) và checklist cho task
 - Phòng ban và thống kê theo phòng ban
-- Nhắc task sắp đến hạn, thông báo qua email, bật tắt từng loại thông báo
+- Gửi thông báo qua email, bật tắt từng loại thông báo
 - Tính ngày nghỉ phép và ngày lễ vào tải công việc
 - Quản lý sprint đầy đủ (bắt đầu, kết thúc, burndown). Hiện agent chỉ lập kế hoạch phân công, chưa có đối tượng sprint riêng
 - Epic, theo dõi thời gian làm, tích hợp GitHub hoặc Slack, nhiều công ty trên một hệ thống

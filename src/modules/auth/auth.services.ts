@@ -64,6 +64,17 @@ export class AuthService {
     return `auth:refresh:${userId}:${sid}`;
   }
 
+  /** Holds the key of the user's current reset link, so that link can be cancelled. */
+  passwordResetKey(userId: string) {
+    return `auth:password-reset-user:${userId}`;
+  }
+
+  /** Any change of password or email makes an emailed reset link useless. */
+  async revokePasswordReset(userId: string) {
+    const linkKey = await this.redisService.take(this.passwordResetKey(userId));
+    if (linkKey) await this.redisService.del(linkKey);
+  }
+
   private getLoginAttemptKey(email: string) {
     const emailHash = createHash('sha256').update(email).digest('hex');
     return `auth:login-attempt:${emailHash}`;
@@ -419,6 +430,7 @@ export class AuthService {
 
     await this.usersService.updatePasswordHash(userId, await this.hashPassword(dto.newPassword));
     await this.redisService.del(attemptKey);
+    await this.revokePasswordReset(userId);
     await this.redisService.deleteByPattern(`auth:refresh:${userId}:*`);
     await this.startSession(user, res);
 
@@ -461,6 +473,7 @@ export class AuthService {
       username,
       fullName,
     });
+    if (email !== undefined) await this.revokePasswordReset(userId);
 
     return successResponse({
       message: 'Cap nhat tai khoan thanh cong',
@@ -480,6 +493,7 @@ export class AuthService {
     const passwordHash = await this.hashPassword(password);
     const user = await this.usersService.updatePasswordHash(userId, passwordHash);
     await this.redisService.deleteByPattern(`auth:refresh:${userId}:*`);
+    await this.revokePasswordReset(userId);
     // Someone who forgot their password has usually locked themselves out by guessing.
     await this.redisService.del(this.getLoginAttemptKey(user.email));
 
