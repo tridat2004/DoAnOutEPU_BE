@@ -4,13 +4,17 @@ import { isAxiosError } from 'axios';
 import { firstValueFrom } from 'rxjs';
 import { AppErrors } from '../../common/exceptions/exception';
 import { TalentService } from './talent.service';
-import { SkillCategory, normalizeCategory, normalizeSkillName } from './skill-catalog.policy';
+import {
+  MAX_NEW_SKILLS,
+  SkillCategory,
+  normalizeCategory,
+  normalizeSkillName,
+} from './skill-catalog.policy';
 
 export const SKILL_IMPORT_MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const SKILL_IMPORT_ALLOWED_FILE = /\.(pdf|docx|txt)$/i;
 const CATALOG_LIMIT = 1000;
 const MAX_SUGGESTIONS = 50;
-const MAX_NEW_SUGGESTIONS = 40;
 const MAX_EVIDENCE = 200;
 
 export type SkillSuggestion = { skillId: string; level: number; evidence?: string };
@@ -84,7 +88,7 @@ export function sanitizeNewSkills(raw: unknown, sentCatalog: CatalogEntry[]): Ne
     for (const alias of entry.aliases ?? []) known.add(alias.toLowerCase());
   }
   const result: NewSkillSuggestion[] = [];
-  for (const item of raw.slice(0, MAX_NEW_SUGGESTIONS * 2)) {
+  for (const item of raw.slice(0, MAX_NEW_SKILLS * 2)) {
     if (typeof item !== 'object' || item === null) continue;
     const { name: rawName, category, level, evidence } = item as Record<string, unknown>;
     const name = normalizeSkillName(rawName);
@@ -97,7 +101,7 @@ export function sanitizeNewSkills(raw: unknown, sentCatalog: CatalogEntry[]): Ne
       level: level as number,
       ...evidenceOf(evidence),
     });
-    if (result.length === MAX_NEW_SUGGESTIONS) break;
+    if (result.length === MAX_NEW_SKILLS) break;
   }
   return result;
 }

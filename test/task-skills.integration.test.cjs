@@ -4,6 +4,7 @@ const {Client}=require('pg'),{DataSource}=require('typeorm'),{of}=require('rxjs'
 const {createDatabaseOptions}=require('../src/database/database.config');
 const {AddProfilesAndInvitations1796000000000:ProfileMigration}=require('../src/database/migrations/1796000000000-AddProfilesAndInvitations');
 const {AddTaskSkills1796086400000:SkillMigration}=require('../src/database/migrations/1796086400000-AddTaskSkills');
+const {SkillCatalogStatusAndSeed1796200000000:StatusMigration}=require('../src/database/migrations/1796200000000-SkillCatalogStatusAndSeed');
 const {TalentService}=require('../src/modules/talent/talent.service');
 const {TaskSkillsService}=require('../src/modules/ai-assignment/task-skills.service');
 const {RecommendationService}=require('../src/modules/ai-assignment/recommendation.service');
@@ -23,7 +24,7 @@ test('catalog task skill lifecycle, cache, permissions, SQL ranking and assignme
   await admin.query(`CREATE DATABASE "${database}"`);created=true;
   db=new DataSource({...options,database,synchronize:true,migrations:[]});await db.initialize();
   const runner=db.createQueryRunner();await runner.connect();
-  await new ProfileMigration().up(runner);await new SkillMigration().up(runner);
+  await new ProfileMigration().up(runner);await new SkillMigration().up(runner);await new StatusMigration().up(runner);
   const save=(type,data)=>db.getRepository(type).save(db.getRepository(type).create(data));
   const makeUser=(name,isActive=true,systemRole='USER')=>save(User,{email:name+'@example.test',username:name,fullName:name,passwordHash:'unused',isActive,systemRole});
   const owner=await makeUser('owner',true,'ADMIN'),a=await makeUser('unrelated'),b=await makeUser('qualified'),c=await makeUser('partial');
@@ -47,7 +48,7 @@ test('catalog task skill lifecycle, cache, permissions, SQL ranking and assignme
   let calls=0;
   const http={post:(url,body)=>{
    calls++;assert(url.endsWith('/task-skills/extract'));assert.deepEqual(Object.keys(body).sort(),['catalog','description','title']);
-   assert(!JSON.stringify(body).includes('example.test'));
+   assert(!JSON.stringify(body).includes('example.test'));assert(!JSON.stringify(body).includes('Unreviewed thing'));
    return of({data:{skills:[{skillId:auth.id,level:4}]}});
   }};
   process.env.AI_AGENT_BASE_URL='http://agent.test';
@@ -62,6 +63,10 @@ test('catalog task skill lifecycle, cache, permissions, SQL ranking and assignme
   assert.equal(calls,1);assert.equal((await service.get(project.id,task.id,owner.id)).skills.length,0);
   assert.equal((await service.suggest(project.id,task.id,owner.id,{contentVersion:initial.contentVersion})).cached,true);assert.equal(calls,1);
   await service.suggest(project.id,task.id,owner.id,{contentVersion:initial.contentVersion,force:true});assert.equal(calls,2);
+  // An unreviewed skill neither reaches the AI nor invalidates cached suggestions.
+  await db.query("INSERT INTO skills(name,category,status) VALUES('Unreviewed thing','Other','pending')");
+  assert.equal((await service.suggest(project.id,task.id,owner.id,{contentVersion:initial.contentVersion})).cached,true);assert.equal(calls,2);
+  await service.suggest(project.id,task.id,owner.id,{contentVersion:initial.contentVersion,force:true});assert.equal(calls,3);
   const saved=await service.save(project.id,task.id,owner.id,{...initial,skills:suggestions.skills});
   assert.equal(saved.revision,1);assert.equal(saved.confirmed,true);
   await assert.rejects(()=>service.save(project.id,task.id,owner.id,{...initial,skills:suggestions.skills}),e=>e.getStatus()===409);
@@ -129,6 +134,7 @@ test('catalog task skill lifecycle, cache, permissions, SQL ranking and assignme
     await assert.rejects(()=>capacity.check(outsider.id,{...schedule,remainingHours:20},task.id,false,staleTx.manager),e=>e.code==='40001');
   } finally {await staleTx.rollbackTransaction();await staleTx.release();}
   await new CapacityMigration().down(runner);
+  await new StatusMigration().down(runner);
   await new SkillMigration().down(runner);await runner.release();
   console.log('Verified ID matching, confirmation, content/revision conflicts, cached AI, eligibility, workload exclusions, overdue, stale and idempotent assignment.');
  }finally{

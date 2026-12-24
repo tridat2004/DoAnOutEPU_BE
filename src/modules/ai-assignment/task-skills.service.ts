@@ -74,9 +74,10 @@ export class TaskSkillsService {
     await this.authorize(this.db.manager,projectId,userId,['task.assign']);
     const task=await this.task(this.db.manager,projectId,taskId);
     if(contentVersion(task)!==dto.contentVersion) throw new ConflictException('Task changed. Reload before requesting skills.');
-    const catalog=await this.talent.catalog();
+    // Reviewed skills only, and only the fields the AI sees: other catalog edits must not drop cached suggestions.
+    const catalog=(await this.talent.catalog()).filter(s=>s.status==='approved').map(({id,name,aliases})=>({id,name,aliases:[...aliases].sort()}));
     if(catalog.length>1000) throw new ServiceUnavailableException('Skill catalog is too large for AI extraction. Choose skills manually.');
-    const key=createHash('sha256').update(JSON.stringify(['task-skills-v1',process.env.AI_TASK_SKILLS_VERSION ?? '1',dto.contentVersion,catalog])).digest('hex');
+    const key=createHash('sha256').update(JSON.stringify(['task-skills-v2',process.env.AI_TASK_SKILLS_VERSION ?? '1',dto.contentVersion,catalog])).digest('hex');
     if(this.pending.has(taskId)) throw new HttpException('Task skills are already being analyzed.',429);
     this.pending.add(taskId);
     try {
@@ -89,7 +90,7 @@ export class TaskSkillsService {
         if(!base) throw new ServiceUnavailableException('AI is not configured. Choose skills manually.');
         const response=await firstValueFrom(this.http.post(`${base.replace(/\/$/,'')}/api/v1/task-skills/extract`,{
           title:task.title,description:(task.description ?? '').slice(0,12000),
-          catalog:catalog.map(({id,name,aliases})=>({id,name,aliases})),
+          catalog,
         },{timeout:75000,maxContentLength:20000}));
         skills=validateSuggestions(response.data,catalog);
       }

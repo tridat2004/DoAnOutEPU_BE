@@ -2,9 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { AppErrors } from '../../common/exceptions/exception';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
-import { normalizeCategory, normalizeSkillName } from './skill-catalog.policy';
+import { MAX_NEW_SKILLS, normalizeCategory, normalizeSkillName } from './skill-catalog.policy';
 
-export const MAX_NEW_SKILLS_PER_REQUEST = 30;
 /** A user can introduce at most this many pending skills per rolling 24 hours. */
 export const MAX_PENDING_PER_USER_PER_DAY = 100;
 
@@ -40,27 +39,47 @@ export class SkillCatalogService {
     actor: AuthenticatedUser,
     items: PendingSkillInput[],
   ): Promise<ResolvedSkill[]> {
-    if (items.length > MAX_NEW_SKILLS_PER_REQUEST) throw AppErrors.skillCatalog.tooMany();
+    if (items.length > MAX_NEW_SKILLS) throw AppErrors.skillCatalog.tooMany();
     return this.db.transaction(async (tx) => {
       const result: ResolvedSkill[] = [];
-      const seen = new Set<string>();
+      const wanted = new Map<string, { item: PendingSkillInput; name: string }>();
       for (const item of items) {
         const name = normalizeSkillName(item.name);
         if (!name) throw AppErrors.skillCatalog.invalidName();
         const key = name.toLowerCase();
-        if (seen.has(key)) continue;
-        seen.add(key);
+        if (!wanted.has(key)) wanted.set(key, { item, name });
+      }
+      // Always insert in the same order, so two users adding the same names cannot deadlock.
+      const ordered = [...wanted].sort(([a], [b]) => (a < b ? -1 : 1));
+      for (const [key, { item, name }] of ordered) {
         const existing = await this.findByName(tx, key);
         if (existing) {
-          result.push({ requested: item.name, name: existing.name, skillId: existing.id, created: false });
+          result.push({
+            requested: item.name,
+            name: existing.name,
+            skillId: existing.id,
+            created: false,
+          });
           continue;
         }
         await this.assertDailyBudget(tx, actor.id);
         const [skill] = await run<{ id: string; name: string }>(
           tx,
-          `INSERT INTO skills(name, category, status, created_by) VALUES ($1, $2, 'pending', $3) RETURNING id, name`,
+          `INSERT INTO skills(name, category, status, created_by) VALUES ($1, $2, 'pending', $3) ON CONFLICT DO NOTHING RETURNING id, name`,
           [name, normalizeCategory(item.category), actor.id],
         );
+        if (!skill) {
+          // Another user added the same name after the lookup above; use theirs.
+          const winner = await this.findByName(tx, key);
+          if (!winner) throw AppErrors.skillCatalog.nameTaken();
+          result.push({
+            requested: item.name,
+            name: winner.name,
+            skillId: winner.id,
+            created: false,
+          });
+          continue;
+        }
         await tx.query(
           'INSERT INTO skill_aliases(alias, skill_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
           [key, skill.id],
@@ -174,8 +193,16 @@ export class SkillCatalogService {
         targetId,
       ]);
       await tx.query(
-        `UPDATE project_invitations SET proposed_skills = replace(proposed_skills::text, $1, $2)::jsonb
-           WHERE proposed_skills::text LIKE '%' || $1 || '%'`,
+        `UPDATE project_invitations i SET proposed_skills = (
+             SELECT jsonb_agg(jsonb_set(d.item, '{skillId}', to_jsonb(d.skill_id)) ORDER BY d.ord)
+             FROM (
+               SELECT DISTINCT ON (m.skill_id) m.* FROM (
+                 SELECT e.item, e.ord, e.item->>'skillId' = $1::text AS moved,
+                   CASE WHEN e.item->>'skillId' = $1::text THEN $2::text ELSE e.item->>'skillId' END AS skill_id
+                 FROM jsonb_array_elements(i.proposed_skills) WITH ORDINALITY AS e(item, ord)
+               ) m ORDER BY m.skill_id, m.moved, m.ord
+             ) d
+           ) WHERE i.proposed_skills @> jsonb_build_array(jsonb_build_object('skillId', $1::text))`,
         [sourceId, targetId],
       );
       await tx.query('DELETE FROM skills WHERE id = $1', [sourceId]);
@@ -183,7 +210,7 @@ export class SkillCatalogService {
     });
   }
 
-  /** Only unused skills can be deleted; anything in use must be merged. */
+  /** Only unused skills can be deleted; anything in use (open invitations included) must be merged. */
   async remove(id: string) {
     return this.db.transaction(async (tx) => {
       const [skill] = await run<{ id: string }>(
@@ -194,7 +221,10 @@ export class SkillCatalogService {
       if (!skill) throw AppErrors.skillCatalog.notFound();
       const [usage] = await run<{ n: string }>(
         tx,
-        `SELECT (SELECT count(*) FROM user_skills WHERE catalog_id = $1) + (SELECT count(*) FROM task_skills WHERE skill_id = $1) AS n`,
+        `SELECT (SELECT count(*) FROM user_skills WHERE catalog_id = $1) + (SELECT count(*) FROM task_skills WHERE skill_id = $1)
+           + (SELECT count(*) FROM project_invitations
+              WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()
+                AND proposed_skills @> jsonb_build_array(jsonb_build_object('skillId', $1::text))) AS n`,
         [id],
       );
       if (Number(usage.n) > 0) throw AppErrors.skillCatalog.inUse();

@@ -16,6 +16,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { MAX_NEW_SKILLS } from './skill-catalog.policy';
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 export class SkillChoiceDto {
   @IsUUID() skillId!: string;
@@ -43,7 +44,7 @@ export class PendingSkillDto {
 }
 export class PendingSkillsDto {
   @IsArray()
-  @ArrayMaxSize(30)
+  @ArrayMaxSize(MAX_NEW_SKILLS)
   @ValidateNested({ each: true })
   @Type(() => PendingSkillDto)
   skills!: PendingSkillDto[];

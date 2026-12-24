@@ -62,3 +62,6 @@ export function normalizeCategory(raw: unknown): SkillCategory {
   const found = SKILL_CATEGORIES.find((c) => c.toLowerCase() === wanted);
   return found ?? 'Other';
 }
+
+/** Most new skills one CV import returns, and most a user can confirm in one request. */
+export const MAX_NEW_SKILLS = 40;

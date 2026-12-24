@@ -2,6 +2,7 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const {randomUUID}=require('node:crypto');const {Client}=require('pg');const {DataSource}=require('typeorm');
 const {createDatabaseOptions}=require('../src/database/database.config');
 const {AddProfilesAndInvitations1796000000000:Migration}=require('../src/database/migrations/1796000000000-AddProfilesAndInvitations');
+const {SkillCatalogStatusAndSeed1796200000000:StatusMigration}=require('../src/database/migrations/1796200000000-SkillCatalogStatusAndSeed');
 const {TalentService}=require('../src/modules/talent/talent.service');const {InvitationsService,tokenHash}=require('../src/modules/talent/invitations.service');
 const get=(path,key)=>require('../src/modules/'+path)[key];
 const User=get('users/entities/user.entity','User'),Project=get('projects/entities/project.entity','Project'),Role=get('auth/entities/role.entity','Role'),Member=get('projects/entities/project-member.entity','ProjectMember');
@@ -10,7 +11,7 @@ test('profile and invitation lifecycle on disposable PostgreSQL', {skip:!process
  const admin=new Client({host:options.host,port:options.port,user:options.username,password:options.password,database:options.database});await admin.connect();let db,created=false;
  try {
   await admin.query(`CREATE DATABASE "${database}"`);created=true;db=new DataSource({...options,database,synchronize:true,migrations:[]});await db.initialize();
-  const q=db.createQueryRunner();await q.connect();const migration=new Migration();await migration.up(q);
+  const q=db.createQueryRunner();await q.connect();const migration=new Migration();await migration.up(q);await new StatusMigration().up(q);
   const save=(kind,data)=>db.getRepository(kind).save(db.getRepository(kind).create(data));
   const owner=await save(User,{email:'owner@example.test',username:'owner',fullName:'Owner',passwordHash:'unused',isActive:true,systemRole:'ADMIN'});
   const other=await save(User,{email:'other@example.test',username:'other',fullName:'Other',passwordHash:'unused',isActive:true,systemRole:'USER'});
@@ -48,7 +49,7 @@ test('profile and invitation lifecycle on disposable PostgreSQL', {skip:!process
   await invites.acceptExisting(raceToken,raceUser);assert.equal((await talent.profile(raceUser.id)).skills.length,0);
   await invites.create(project.id,{...input,email:'concurrent@example.test'},owner);const ct=sent.at(-1).token;
   const results=await Promise.allSettled([1,2].map(i=>invites.acceptNew({token:ct,fullName:'Concurrent',username:'parallel'+i,password:'StrongSecret123!',skills:[]})));assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
-  await migration.down(q);await q.release();console.log('Verified migration, aliases, profile version/ownership, readonly preview, SMTP failure, hashed tokens, expiry, revocation, confirmation, wrong account and concurrent single-use acceptance');
+  await new StatusMigration().down(q);await migration.down(q);await q.release();console.log('Verified migration, aliases, profile version/ownership, readonly preview, SMTP failure, hashed tokens, expiry, revocation, confirmation, wrong account and concurrent single-use acceptance');
  } finally {if(db?.isInitialized)await db.destroy();if(created)await admin.query(`DROP DATABASE "${database}" WITH (FORCE)`);await admin.end()}
 });
 

@@ -586,7 +586,7 @@ export const APP_ERROR_DEFINITIONS = {
     tooMany: {
       statusCode: HttpStatus.BAD_REQUEST,
       error: 'SKILL_TOO_MANY',
-      message: 'Add at most 30 new skills at a time',
+      message: 'Too many new skills in one request',
     },
     dailyLimit: {
       statusCode: HttpStatus.TOO_MANY_REQUESTS,

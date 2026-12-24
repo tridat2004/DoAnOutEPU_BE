@@ -28,6 +28,9 @@ import {
   AiTaskRiskPayload,
   AiTaskRiskResponse,
 } from './types/project-risk.types';
+/** Longer than LLM_TOTAL_TIMEOUT_SECONDS (60s) in the AI service, so its retries can finish or fail first. */
+const AI_ONE_SHOT_TIMEOUT_MS = 75000;
+
 @Injectable()
 export class AiAssignmentService {
   constructor(
@@ -699,7 +702,7 @@ export class AiAssignmentService {
           `${baseUrl}/api/v1/project-summary`,
           payload,
           {
-            timeout: 45000,
+            timeout: AI_ONE_SHOT_TIMEOUT_MS,
           },
         ),
       );
@@ -834,7 +837,7 @@ export class AiAssignmentService {
           `${baseUrl}/api/v1/project-risk-summary`,
           payload,
           {
-            timeout: 45000,
+            timeout: AI_ONE_SHOT_TIMEOUT_MS,
           },
         ),
       );
@@ -992,7 +995,7 @@ export class AiAssignmentService {
     try {
       const response = await firstValueFrom(
         this.httpService.post<AiTaskRiskResponse>(`${baseUrl}/api/v1/task-risk`, payload, {
-          timeout: 45000,
+          timeout: AI_ONE_SHOT_TIMEOUT_MS,
         }),
       );
 
