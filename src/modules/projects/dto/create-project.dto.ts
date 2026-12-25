@@ -30,14 +30,14 @@ export class CreateProjectDto {
   description?: string;
 
   @IsOptional()
-  @IsDateOnly('startDate khong hop le')
+  @IsDateOnly('startDate is not valid')
   startDate?: string;
 
   @IsOptional()
-  @IsDateOnly('endDate khong hop le')
+  @IsDateOnly('endDate is not valid')
   endDate?: string;
 
   @IsOptional()
-  @IsEnum(ProjectStatus, { message: 'status khong hop le' })
+  @IsEnum(ProjectStatus, { message: 'status is not valid' })
   status?: ProjectStatus;
 }

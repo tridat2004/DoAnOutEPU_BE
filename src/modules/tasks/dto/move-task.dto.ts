@@ -1,10 +1,10 @@
 import { IsInt, IsUUID, Min } from 'class-validator';
 
 export class MoveTaskDto {
-  @IsUUID('4', { message: 'statusId khong hop le' })
+  @IsUUID('4', { message: 'statusId is not valid' })
   statusId: string;
 
-  @IsInt({ message: 'targetIndex phai la so nguyen' })
-  @Min(0, { message: 'targetIndex phai lon hon hoac bang 0' })
+  @IsInt({ message: 'targetIndex must be a whole number' })
+  @Min(0, { message: 'targetIndex must be at least 0' })
   targetIndex: number;
 }

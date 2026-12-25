@@ -10,22 +10,22 @@ import {
 
 export class UpdateManagedUserDto {
   @IfPresent()
-  @IsEmail({}, { message: 'Email khong hop le' })
+  @IsEmail({}, { message: 'Email is not valid' })
   email?: string;
 
   @IfPresent()
   @Trim()
-  @IsString({ message: 'Full name phai la chuoi' })
-  @IsNotEmpty({ message: 'Full name khong duoc de trong' })
-  @MaxLength(150, { message: 'Full name toi da 150 ky tu' })
+  @IsString({ message: 'Full name must be text' })
+  @IsNotEmpty({ message: 'Full name is required' })
+  @MaxLength(150, { message: 'Full name must be at most 150 characters' })
   fullName?: string;
 
   @IfPresent()
-  @IsString({ message: 'Username phai la chuoi' })
-  @MinLength(3, { message: 'Username toi thieu 3 ky tu' })
-  @MaxLength(100, { message: 'Username toi da 100 ky tu' })
+  @IsString({ message: 'Username must be text' })
+  @MinLength(3, { message: 'Username must be at least 3 characters' })
+  @MaxLength(100, { message: 'Username must be at most 100 characters' })
   @Matches(/^[a-zA-Z0-9._]+$/, {
-    message: 'Username chi duoc chua chu, so, dau cham va dau gach duoi',
+    message: 'Username may only contain letters, numbers, dots and underscores',
   })
   userName?: string;
 }

@@ -321,6 +321,39 @@ export class NotificationsService {
         });
     }
 
+    async notifyTaskOverdue(
+        userId: string,
+        taskCode: string,
+        taskId: string,
+        projectId: string,
+        dueDate: string,
+    ) {
+        const [year, month, day] = dueDate.split('-');
+        return this.createAndPush(userId, {
+            type: NotificationType.TASK_OVERDUE,
+            title: 'Task is overdue',
+            message: `${taskCode} was due on ${day}/${month}/${year} and is not done yet`,
+            relatedUrl: `/projects/${projectId}/tasks/${taskId}`,
+            metadataJson: { taskId, taskCode, projectId, dueDate },
+        });
+    }
+
+    async notifyTaskCompleted(
+        userId: string,
+        actorName: string,
+        taskCode: string,
+        taskId: string,
+        projectId: string,
+    ) {
+        return this.createAndPush(userId, {
+            type: NotificationType.TASK_COMPLETED,
+            title: 'Task completed',
+            message: `${actorName} finished ${taskCode}, which you created`,
+            relatedUrl: `/projects/${projectId}/tasks/${taskId}`,
+            metadataJson: { actorName, taskId, taskCode, projectId },
+        });
+    }
+
     async notifyProjectMemberAdded(
         userId: string,
         projectName: string,
@@ -335,6 +368,21 @@ export class NotificationsService {
                 projectId,
                 projectName,
             },
+        });
+    }
+
+    async notifyInvitationAccepted(
+        userId: string,
+        memberName: string,
+        projectName: string,
+        projectId: string,
+    ) {
+        return this.createAndPush(userId, {
+            type: NotificationType.PROJECT_INVITATION_ACCEPTED,
+            title: 'Invitation accepted',
+            message: `${memberName} joined project ${projectName}`,
+            relatedUrl: `/projects/${projectId}/members`,
+            metadataJson: { memberName, projectId, projectName },
         });
     }
 

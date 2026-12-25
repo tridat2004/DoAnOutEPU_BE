@@ -7,7 +7,7 @@ import { AppErrors } from '../exceptions/exception';
 export class UuidParamsPipe implements PipeTransform {
   transform(value: unknown, { type, data }: ArgumentMetadata) {
     if (type === 'param' && data?.endsWith('Id') && !isUUID(value))
-      throw AppErrors.common.validationMessages([`${data} khong hop le`]);
+      throw AppErrors.common.validationMessages([`${data} is not valid`]);
     return value;
   }
 }

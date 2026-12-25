@@ -3,8 +3,8 @@ import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 export class CreateBoardDto {
   @Trim()
-  @IsString({ message: 'name phai la chuoi' })
-  @IsNotEmpty({ message: 'name khong duoc de trong' })
-  @MaxLength(150, { message: 'name toi da 150 ky tu' })
+  @IsString({ message: 'name must be text' })
+  @IsNotEmpty({ message: 'name is required' })
+  @MaxLength(150, { message: 'name must be at most 150 characters' })
   name!: string;
 }

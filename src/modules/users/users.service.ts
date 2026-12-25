@@ -124,7 +124,7 @@ export class UsersService {
       const [users, total] = await qb.getManyAndCount();
 
       return successPaginationResponse({
-        message: 'Lay danh sach user thanh cong',
+        message: 'Users loaded',
         data: users.map((user) => ({
           id: user.id,
           email: user.email,
@@ -183,7 +183,7 @@ export class UsersService {
 
   async updateProfile(userId: string, input: UpdateUserInput) {
     if (input.email === undefined && input.username === undefined && input.fullName === undefined) {
-      throw AppErrors.common.validationMessages(['Can it nhat mot truong de cap nhat']);
+      throw AppErrors.common.validationMessages(['Provide at least one field to update']);
     }
 
     const user = await this.findById(userId);

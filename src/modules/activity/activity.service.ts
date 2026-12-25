@@ -69,7 +69,7 @@ export class ActivityService {
       const totalPages = Math.ceil(total / limit);
 
       return successPaginationResponse({
-        message: 'Lay danh sach activity thanh cong',
+        message: 'Activity loaded',
         data: rows.map((item) => ({
           id: item.id,
           actionType: item.actionType,
@@ -132,7 +132,7 @@ export class ActivityService {
       const totalPages = Math.ceil(total / limit);
 
       return successPaginationResponse({
-        message: 'Lay activity cua project thanh cong',
+        message: 'Project activity loaded',
         data: rows.map((item) => ({
           id: item.id,
           actionType: item.actionType,

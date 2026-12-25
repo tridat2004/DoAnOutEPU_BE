@@ -10,26 +10,26 @@ import {
 } from 'class-validator';
 
 export class CreateTaskStatusDto {
-  @IsString({ message: 'code phai la chuoi' })
-  @IsNotEmpty({ message: 'code khong duoc de trong' })
-  @MaxLength(50, { message: 'code toi da 50 ky tu' })
+  @IsString({ message: 'code must be text' })
+  @IsNotEmpty({ message: 'code is required' })
+  @MaxLength(50, { message: 'code must be at most 50 characters' })
   @Matches(/^[a-z0-9_]+$/, {
-    message: 'code chi duoc chua chu thuong, so va dau gach duoi',
+    message: 'code may only contain lowercase letters, numbers and underscores',
   })
   code: string;
 
   @Trim()
-  @IsString({ message: 'name phai la chuoi' })
-  @IsNotEmpty({ message: 'name khong duoc de trong' })
-  @MaxLength(100, { message: 'name toi da 100 ky tu' })
+  @IsString({ message: 'name must be text' })
+  @IsNotEmpty({ message: 'name is required' })
+  @MaxLength(100, { message: 'name must be at most 100 characters' })
   name: string;
 
   @IsOptional()
-  @IsString({ message: 'color phai la chuoi' })
-  @MaxLength(30, { message: 'color toi da 30 ky tu' })
+  @IsString({ message: 'color must be text' })
+  @MaxLength(30, { message: 'color must be at most 30 characters' })
   color?: string;
 
-  @IsInt({ message: 'position phai la so nguyen' })
-  @Min(0, { message: 'position phai lon hon hoac bang 0' })
+  @IsInt({ message: 'position must be a whole number' })
+  @Min(0, { message: 'position must be at least 0' })
   position: number;
 }

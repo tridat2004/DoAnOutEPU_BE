@@ -40,7 +40,7 @@ export class TaskAttachmentsService {
     files: UploadedTaskAttachmentFile[] = [],
   ) {
     if (!files.length) {
-      throw new BadRequestException('Vui lòng chọn ít nhất 1 tệp đính kèm');
+      throw new BadRequestException('Choose at least one file to attach');
     }
 
     const task = await this.taskRepository.findOne({
@@ -85,7 +85,7 @@ export class TaskAttachmentsService {
       const savedAttachments = await this.taskCommentAttachmentRepository.save(attachments);
 
       return successResponse({
-        message: 'Them tep dinh kem task thanh cong',
+        message: 'Files attached',
         data: savedAttachments.map((attachment) =>
           this.toAttachmentResponse(attachment, projectId, taskId),
         ),
@@ -96,7 +96,7 @@ export class TaskAttachmentsService {
       }
 
       console.error('TASK_ATTACHMENT_CREATE_ERROR:', error);
-      throw AppErrors.common.internalServerError('Them tep dinh kem task that bai');
+      throw AppErrors.common.internalServerError('Unable to attach the files');
     }
   }
 
@@ -126,7 +126,7 @@ export class TaskAttachmentsService {
     });
 
     return successResponse({
-      message: 'Lay danh sach tep dinh kem task thanh cong',
+      message: 'Attachments loaded',
       data: attachments.map((attachment) =>
         this.toAttachmentResponse(attachment, projectId, taskId),
       ),
@@ -151,7 +151,7 @@ export class TaskAttachmentsService {
     });
 
     if (!attachment) {
-      throw AppErrors.common.notFound('Khong tim thay tep dinh kem');
+      throw AppErrors.common.notFound('Attachment not found');
     }
 
     try {
@@ -159,7 +159,7 @@ export class TaskAttachmentsService {
       await removeStoredFiles([attachment.fileUrl]);
 
       return successResponse({
-        message: 'Xoa tep dinh kem task thanh cong',
+        message: 'Attachment deleted',
         data: {
           id: attachmentId,
         },
@@ -170,7 +170,7 @@ export class TaskAttachmentsService {
       }
 
       console.error('TASK_ATTACHMENT_DELETE_ERROR:', error);
-      throw AppErrors.common.internalServerError('Xoa tep dinh kem task that bai');
+      throw AppErrors.common.internalServerError('Unable to delete the attachment');
     }
   }
 
@@ -186,19 +186,19 @@ export class TaskAttachmentsService {
     });
 
     if (!attachment) {
-      throw AppErrors.common.notFound('Khong tim thay tep dinh kem');
+      throw AppErrors.common.notFound('Attachment not found');
     }
 
     const uploadsRoot = resolve(process.cwd(), 'uploads');
     const physicalPath = resolve(process.cwd(), attachment.fileUrl.replace(/^\//, ''));
     if (!physicalPath.startsWith(`${uploadsRoot}${sep}`)) {
-      throw AppErrors.common.notFound('Duong dan tep dinh kem khong hop le');
+      throw AppErrors.common.notFound('The attachment path is not valid');
     }
 
     try {
       await access(physicalPath);
     } catch {
-      throw AppErrors.common.notFound('Tep dinh kem khong ton tai');
+      throw AppErrors.common.notFound('The attached file no longer exists');
     }
 
     return {

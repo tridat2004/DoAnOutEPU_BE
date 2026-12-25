@@ -33,7 +33,7 @@ export class PasswordResetService {
       this.logger.error(`Password reset email failed: ${String(error)}`),
     );
     return successResponse({
-      message: 'Neu email ton tai, lien ket dat lai mat khau da duoc gui',
+      message: 'If the email has an account, a password reset link has been sent',
       data: null,
     });
   }

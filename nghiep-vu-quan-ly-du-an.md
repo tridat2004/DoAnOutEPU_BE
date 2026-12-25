@@ -149,8 +149,11 @@ Chức năng đi kèm: kéo thả giữa các cột, comment có file đính kè
 Thông báo trong ứng dụng, hiện ngay khi:
 - Được giao task
 - Task có comment mới (gửi cho người làm và người tạo task)
+- Lời mời qua email được chấp nhận: người mới nhận thông báo đã vào project, người mời nhận thông báo lời mời được chấp nhận
 - Được nhắc tên (@mention) trong comment. Chỉ thành viên project nhận được. Khi sửa comment, chỉ người mới được nhắc thêm nhận thông báo
 - Task được giao đến hạn hôm nay hoặc ngày mai mà chưa xong. Hệ thống kiểm tra mỗi giờ, mỗi người được nhắc một lần cho mỗi hạn
+- Task được giao đã quá hạn mà chưa xong. Mỗi người được báo một lần cho mỗi hạn, chỉ với task quá hạn trong 7 ngày gần nhất
+- Task mình tạo được người khác hoàn thành
 - Hạn của task thay đổi
 - Được thêm vào project
 

@@ -16,14 +16,14 @@ export class UpdateProjectDto {
   description?: string;
 
   @IsOptional()
-  @IsDateOnly('startDate khong hop le')
+  @IsDateOnly('startDate is not valid')
   startDate?: string | null;
 
   @IsOptional()
-  @IsDateOnly('endDate khong hop le')
+  @IsDateOnly('endDate is not valid')
   endDate?: string | null;
 
   @IfPresent()
-  @IsEnum(ProjectStatus, { message: 'status khong hop le' })
+  @IsEnum(ProjectStatus, { message: 'status is not valid' })
   status?: ProjectStatus;
 }

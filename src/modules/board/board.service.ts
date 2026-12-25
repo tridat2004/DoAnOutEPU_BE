@@ -53,7 +53,7 @@ export class BoardService {
     });
 
     return successResponse({
-      message: 'Lay danh sach board thanh cong',
+      message: 'Boards loaded',
       data: boards.map((board) => this.serializeBoardSummary(board)),
     });
   }
@@ -84,7 +84,7 @@ export class BoardService {
     });
 
     return successResponse({
-      message: 'Lay du lieu board thanh cong',
+      message: 'Board loaded',
       data: {
         project: { id: project.id, name: project.name, projectKey: project.projectKey },
         board: {
@@ -161,7 +161,7 @@ export class BoardService {
             actionType: ActivityAction.BOARD_CREATED,
             targetType: ActivityTargetType.BOARD,
             targetId: savedBoard.id,
-            message: `${actor.fullName} da tao board ${savedBoard.name}`,
+            message: `${actor.fullName} created board ${savedBoard.name}`,
             metadata: { boardId: savedBoard.id, boardName: savedBoard.name },
           },
           manager,
@@ -202,7 +202,7 @@ export class BoardService {
       actionType: ActivityAction.BOARD_UPDATED,
       targetType: ActivityTargetType.BOARD,
       targetId: board.id,
-      message: `${actor.fullName} da cap nhat board ${board.name}`,
+      message: `${actor.fullName} updated board ${board.name}`,
       metadata: { boardId: board.id, boardName: board.name },
     });
     return this.getBoard(projectId, board.id);
@@ -250,14 +250,14 @@ export class BoardService {
           actionType: ActivityAction.BOARD_DELETED,
           targetType: ActivityTargetType.BOARD,
           targetId: deletedBoardId,
-          message: `${actor.fullName} da xoa board ${board.name}`,
+          message: `${actor.fullName} deleted board ${board.name}`,
           metadata: { boardId: deletedBoardId, boardName: board.name },
         },
         manager,
       );
     });
 
-    return successResponse({ message: 'Xoa board thanh cong', data: { id: deletedBoardId } });
+    return successResponse({ message: 'Board deleted', data: { id: deletedBoardId } });
   }
 
   async createColumn(
@@ -292,7 +292,7 @@ export class BoardService {
             actionType: ActivityAction.BOARD_COLUMN_CREATED,
             targetType: ActivityTargetType.BOARD_COLUMN,
             targetId: saved.id,
-            message: `${actor.fullName} da tao column ${saved.name}`,
+            message: `${actor.fullName} created column ${saved.name}`,
             metadata: { boardId, columnId: saved.id, columnName: saved.name },
           },
           manager,
@@ -300,7 +300,7 @@ export class BoardService {
         return saved;
       });
       return successResponse({
-        message: 'Tao column thanh cong',
+        message: 'Column created',
         data: this.serializeColumn(column),
       });
     } catch (error) {
@@ -320,7 +320,7 @@ export class BoardService {
     const actor = await this.ensureActor(currentUser.id);
     const column = await this.findColumn(projectId, boardId, columnId);
     if (dto.name === undefined && dto.color === undefined && dto.wipLimit === undefined) {
-      throw AppErrors.common.validationMessages(['Can it nhat mot truong de cap nhat column']);
+      throw AppErrors.common.validationMessages(['Provide at least one field to update']);
     }
     if (dto.name !== undefined && dto.name.trim().toLowerCase() !== column.name.toLowerCase()) {
       await this.ensureColumnNameAvailable(boardId, dto.name.trim());
@@ -368,7 +368,7 @@ export class BoardService {
           actionType: ActivityAction.BOARD_COLUMN_UPDATED,
           targetType: ActivityTargetType.BOARD_COLUMN,
           targetId: column.id,
-          message: `${actor.fullName} da cap nhat column ${column.name}`,
+          message: `${actor.fullName} updated column ${column.name}`,
           metadata: { boardId, columnId: column.id, columnName: column.name },
         },
         manager,
@@ -376,7 +376,7 @@ export class BoardService {
     });
 
     return successResponse({
-      message: 'Cap nhat column thanh cong',
+      message: 'Column updated',
       data: this.serializeColumn(column),
     });
   }
@@ -399,7 +399,7 @@ export class BoardService {
       dto.columnIds.length !== columns.length ||
       dto.columnIds.some((id) => !existingIds.has(id))
     ) {
-      throw AppErrors.common.validationMessages(['columnIds phai chua day du column cua board']);
+      throw AppErrors.common.validationMessages(['columnIds must include every column of the board']);
     }
 
     const byId = new Map(columns.map((column) => [column.id, column]));
@@ -416,7 +416,7 @@ export class BoardService {
           actionType: ActivityAction.BOARD_COLUMN_REORDERED,
           targetType: ActivityTargetType.BOARD,
           targetId: board.id,
-          message: `${actor.fullName} da sap xep lai column cua board ${board.name}`,
+          message: `${actor.fullName} reordered the columns of board ${board.name}`,
           metadata: { boardId, columnIds: dto.columnIds },
         },
         manager,
@@ -458,14 +458,14 @@ export class BoardService {
           actionType: ActivityAction.BOARD_COLUMN_DELETED,
           targetType: ActivityTargetType.BOARD_COLUMN,
           targetId: deletedColumnId,
-          message: `${actor.fullName} da xoa column ${column.name}`,
+          message: `${actor.fullName} deleted column ${column.name}`,
           metadata: { boardId, columnId: deletedColumnId, columnName: column.name },
         },
         manager,
       );
     });
 
-    return successResponse({ message: 'Xoa column thanh cong', data: { id: deletedColumnId } });
+    return successResponse({ message: 'Column deleted', data: { id: deletedColumnId } });
   }
 
   private async createColumnEntities(

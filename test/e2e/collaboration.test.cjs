@@ -125,6 +125,53 @@ test('due reminders: today and tomorrow, once per date, not for finished work', 
   assert.equal(await count(tomorrow), 2);
 });
 
+test('overdue: the assignee hears once per date, and nothing about finished work', async () => {
+  const { DueRemindersService } = require('../../src/modules/reminders/due-reminders.service');
+  const reminders = t.app.get(DueRemindersService);
+  const q = await t.newProject();
+  const make = (days, body = {}) => q.newTask({ dueDate: day(days), assigneeUserId: t.as.member.me.id, ...body });
+  const [late, done, ancient] = [await make(-1), await make(-1, { statusId: q.done.status.id }), await make(-30)];
+  await Promise.all([reminders.remind(), reminders.remind()]);
+  await reminders.remind();
+  const count = async (task) => (await about(t.as.member, task, 'task_overdue')).length;
+  assert.deepEqual([await count(late), await count(done), await count(ancient)], [1, 0, 0]);
+  assert.equal((await about(t.as.member, late, 'task_due_soon')).length, 0);
+  await ok(t.as.manager.patch(`${q.url}/tasks/${late.id}`, { dueDate: day(-2) }));
+  await reminders.remind();
+  assert.equal(await count(late), 2);
+});
+
+test('finished: the creator hears about it, from the board and from the status list', async () => {
+  const q = await t.newProject();
+  const count = async (task, who = t.as.manager) => (await about(who, task, 'task_completed')).length;
+  const move = (who, task, column) => ok(who.patch(`${q.url}/tasks/${task.id}/move`, { statusId: column.status.id, targetIndex: 0 }));
+  const status = (who, task, column) => ok(who.patch(`${q.url}/tasks/${task.id}/status`, { statusId: column.status.id }));
+
+  const task = await q.newTask({ assigneeUserId: t.as.member.me.id }, t.as.manager);
+  await move(t.as.member, task, q.doing);
+  assert.equal(await count(task), 0);
+  await move(t.as.member, task, q.done);
+  assert.equal(await count(task), 1);
+  assert.equal(await count(task, t.as.member), 0);
+  await move(t.as.member, task, q.done); // already there
+  assert.equal(await count(task), 1);
+  await status(t.as.member, task, q.todo);
+  await status(t.as.member, task, q.done);
+  assert.equal(await count(task), 2);
+
+  const own = await q.newTask({}, t.as.manager);
+  await move(t.as.manager, own, q.done);
+  assert.equal(await count(own), 0);
+
+  const guest = await t.newUser();
+  const { id } = await ok(t.as.padmin.post(`${q.url}/members`, { userId: guest.me.id, roleId: t.roles.member }));
+  const left = await q.newTask({}, guest);
+  const members = await ok(t.as.padmin.get(`${q.url}/members`));
+  await ok(t.as.padmin.delete(`${q.url}/members/${(members.items ?? members).find((m) => m.user.id === guest.me.id)?.id ?? id}`));
+  await move(t.as.member, left, q.done);
+  assert.equal(await count(left, guest), 0);
+});
+
 test('attachments: upload, list, download with Vietnamese names, delete', async () => {
   const task = await p.newTask();
   const url = `${p.url}/tasks/${task.id}/attachments`;

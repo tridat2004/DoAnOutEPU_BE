@@ -73,7 +73,7 @@ export class TasksService {
     });
 
     return successResponse({
-      message: 'Lay danh sach loai task thanh cong',
+      message: 'Task types loaded',
       data,
     });
   }
@@ -83,7 +83,7 @@ export class TasksService {
     });
 
     return successResponse({
-      message: 'Lay danh sach trang thai task thanh cong',
+      message: 'Task statuses loaded',
       data,
     });
   }
@@ -93,7 +93,7 @@ export class TasksService {
       order: { weight: 'DESC', createdAt: 'ASC' },
     });
     return successResponse({
-      message: 'Lay danh sach do uu tien thanh cong',
+      message: 'Priorities loaded',
       data,
     });
   }
@@ -208,7 +208,7 @@ export class TasksService {
             actionType: ActivityAction.TASK_CREATED,
             targetType: ActivityTargetType.TASK,
             targetId: saved.id,
-            message: `${reporter.fullName} da tao task ${saved.taskCode} - ${saved.title}`,
+            message: `${reporter.fullName} created task ${saved.taskCode} - ${saved.title}`,
             metadata: {
               taskId: saved.id,
               taskCode: saved.taskCode,
@@ -234,7 +234,7 @@ export class TasksService {
         }
       }
       return successResponse({
-        message: 'Tao task thanh cong',
+        message: 'Task created',
         data: await this.taskRepository.findOne({
           where: { id: savedTask.id },
           relations: this.taskRelations(),
@@ -260,7 +260,7 @@ export class TasksService {
     const limit = query.limit ?? 10;
 
     if (query.dueFrom && query.dueTo && query.dueFrom > query.dueTo) {
-      throw AppErrors.common.validationMessages(['dueFrom phai nho hon hoac bang dueTo']);
+      throw AppErrors.common.validationMessages(['dueFrom must not be after dueTo']);
     }
 
     try {
@@ -343,7 +343,7 @@ export class TasksService {
 
       const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
       return successPaginationResponse({
-        message: 'Lay danh sach task thanh cong',
+        message: 'Tasks loaded',
         data,
         meta: {
           page,
@@ -428,7 +428,7 @@ export class TasksService {
       const [tasks, total] = await qb.getManyAndCount();
 
       return successPaginationResponse({
-        message: 'Lay danh sach task da xoa thanh cong',
+        message: 'Deleted tasks loaded',
         data: tasks.map((task) => ({
           ...this.serializeTaskListItem(task),
           deletedAt: task.deletedAt,
@@ -529,7 +529,7 @@ export class TasksService {
     if (!task) throw AppErrors.task.taskNotFound();
 
     return successResponse({
-      message: ' Lay thong tin task thanh cong',
+      message: 'Task loaded',
       data: task,
     });
   }
@@ -579,7 +579,7 @@ export class TasksService {
     if (dto.title !== undefined) {
       const nextTitle = dto.title.trim();
       if (!nextTitle) {
-        throw AppErrors.common.validationMessages(['Tieu de khong duoc de trong']);
+        throw AppErrors.common.validationMessages(['Title is required']);
       }
 
       if (task.title !== nextTitle) {
@@ -734,7 +734,7 @@ export class TasksService {
     }
     this.capacity.validate(task);
     if (!changes.length) {
-      return successResponse({ message: 'Task khong thay doi', data: task });
+      return successResponse({ message: 'The task has not changed', data: task });
     }
     try {
       const updatedTask = await this.dataSource.transaction(async (manager) => {
@@ -760,7 +760,7 @@ export class TasksService {
             actionType: ActivityAction.TASK_UPDATED,
             targetType: ActivityTargetType.TASK,
             targetId: task.id,
-            message: `${updatedByUser.fullName} da cap nhat task ${task.taskCode}`,
+            message: `${updatedByUser.fullName} updated task ${task.taskCode}`,
             metadata: {
               taskId: task.id,
               taskCode: task.taskCode,
@@ -802,7 +802,7 @@ export class TasksService {
         }
       }
       return successResponse({
-        message: 'Cap nhat task thanh cong',
+        message: 'Task updated',
         data: await this.taskRepository.findOne({
           where: { id: updatedTask.id },
           relations: this.taskRelations(),
@@ -899,7 +899,7 @@ export class TasksService {
           }
         }
         if (statusOnly && !statusChanged) {
-          return { task, changed: false, statusChanged: false };
+          return { task, changed: false, statusChanged: false, finished: false };
         }
 
         const statusIds = statusChanged ? [task.status.id, nextStatus.id] : [task.status.id];
@@ -933,7 +933,7 @@ export class TasksService {
         );
 
         if (!statusChanged && targetIndex === currentIndex) {
-          return { task, changed: false, statusChanged: false };
+          return { task, changed: false, statusChanged: false, finished: false };
         }
 
         task.status = nextStatus;
@@ -987,8 +987,8 @@ export class TasksService {
             targetType: ActivityTargetType.TASK,
             targetId: task.id,
             message: statusChanged
-              ? `${changedBy.fullName} da chuyen ${task.taskCode} tu ${oldStatus.name} sang ${nextStatus.name}`
-              : `${changedBy.fullName} da sap xep lai ${task.taskCode}`,
+              ? `${changedBy.fullName} moved ${task.taskCode} from ${oldStatus.name} to ${nextStatus.name}`
+              : `${changedBy.fullName} reordered ${task.taskCode}`,
             metadata: {
               taskId: task.id,
               taskCode: task.taskCode,
@@ -1001,17 +1001,24 @@ export class TasksService {
           manager,
         );
 
-        return { task, changed: true, statusChanged };
+        return {
+          task,
+          changed: true,
+          statusChanged,
+          finished: !oldStatus.isDone && nextStatus.isDone,
+        };
       });
+
+      if (result.finished) await this.notifyCompleted(result.task, changedBy);
 
       return successResponse({
         message: result.changed
           ? result.statusChanged
-            ? 'Cap nhat status task thanh cong'
-            : 'Sap xep task thanh cong'
+            ? 'Task status updated'
+            : 'Task reordered'
           : statusOnly
-            ? 'Status task khong thay doi'
-            : 'Vi tri task khong thay doi',
+            ? 'The task status has not changed'
+            : 'The task position has not changed',
         data: this.serializeTaskStatusUpdate(result.task, result.task.status),
       });
     } catch (error) {
@@ -1027,6 +1034,28 @@ export class TasksService {
         error,
       });
       throw AppErrors.task.taskStatusUpdateFailed();
+    }
+  }
+
+  /** Tells the person who created the task, unless they finished it themselves or can no longer open it. */
+  private async notifyCompleted(task: Task, finishedBy: User) {
+    try {
+      const [reporter]: { id: string }[] = await this.dataSource.query(
+        `SELECT u.id FROM tasks t JOIN users u ON u.id = t.reporter_user_id
+         WHERE t.id = $1 AND u.id <> $2 AND u.is_active AND (u.system_role = 'ADMIN'
+           OR EXISTS (SELECT 1 FROM project_members m WHERE m.project_id = t.project_id AND m.user_id = u.id))`,
+        [task.id, finishedBy.id],
+      );
+      if (!reporter) return;
+      await this.notificationsService.notifyTaskCompleted(
+        reporter.id,
+        finishedBy.fullName,
+        task.taskCode,
+        task.id,
+        task.project.id,
+      );
+    } catch (error) {
+      console.error('TASK_COMPLETED_NOTIFICATION_ERROR:', error);
     }
   }
 
@@ -1076,7 +1105,7 @@ export class TasksService {
             actionType: ActivityAction.TASK_DELETED,
             targetType: ActivityTargetType.TASK,
             targetId: task.id,
-            message: `${actor.fullName} da xoa task ${task.taskCode}`,
+            message: `${actor.fullName} deleted task ${task.taskCode}`,
             metadata: {
               taskId: task.id,
               taskCode: task.taskCode,
@@ -1088,7 +1117,7 @@ export class TasksService {
       });
 
       return successResponse({
-        message: 'Xoa task thanh cong',
+        message: 'Task deleted',
         data: {
           id: task.id,
           taskCode: task.taskCode,
@@ -1120,7 +1149,7 @@ export class TasksService {
 
     if (!task.deletedAt) {
       return successResponse({
-        message: 'Task chua bi xoa',
+        message: 'This task is not deleted',
         data: { id: task.id },
       });
     }
@@ -1157,7 +1186,7 @@ export class TasksService {
             actionType: ActivityAction.TASK_RESTORED,
             targetType: ActivityTargetType.TASK,
             targetId: task.id,
-            message: `${actor.fullName} da khoi phuc task ${task.taskCode}`,
+            message: `${actor.fullName} restored task ${task.taskCode}`,
             metadata: {
               taskId: task.id,
               taskCode: task.taskCode,
@@ -1169,7 +1198,7 @@ export class TasksService {
       });
 
       return successResponse({
-        message: 'Khoi phuc task thanh cong',
+        message: 'Task restored',
         data: {
           id: task.id,
           taskCode: task.taskCode,
@@ -1202,7 +1231,7 @@ export class TasksService {
       const saved = await this.taskTypeRepository.save(taskType);
 
       return successResponse({
-        message: 'Tao loai task thanh cong',
+        message: 'Task type created',
         data: saved,
       });
     } catch {
@@ -1234,7 +1263,7 @@ export class TasksService {
       const saved = await this.taskStatusRepository.save(taskStatus);
 
       return successResponse({
-        message: 'Tao trang thai task thanh cong',
+        message: 'Task status created',
         data: saved,
       });
     } catch {
@@ -1264,7 +1293,7 @@ export class TasksService {
       const saved = await this.priorityRepository.save(priority);
 
       return successResponse({
-        message: 'Tao do uu tien thanh cong',
+        message: 'Priority created',
         data: saved,
       });
     } catch {

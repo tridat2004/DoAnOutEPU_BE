@@ -10,7 +10,7 @@ export class LoginDto {
   email: string;
 
   @ApiProperty({
-    description: 'Mat khau tai khoan.',
+    description: 'Account password.',
     example: 'Secret123!',
     minLength: 6,
     writeOnly: true,

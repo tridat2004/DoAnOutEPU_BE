@@ -68,7 +68,7 @@ export class DashboardService {
       ]);
 
       return successResponse({
-        message: 'Lay dashboard project thanh cong',
+        message: 'Dashboard loaded',
         data: {
           project: {
             id: project.id,

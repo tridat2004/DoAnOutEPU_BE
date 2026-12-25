@@ -183,7 +183,7 @@ export class TaskCommentsService {
         actionType: ActivityAction.TASK_COMMENTED,
         targetType: ActivityTargetType.COMMENT,
         targetId: savedComment.id,
-        message: `${author.fullName} da binh luan trong task ${task.taskCode}`,
+        message: `${author.fullName} commented on ${task.taskCode}`,
         metadata: {
           commentId: savedComment.id,
           taskId: task.id,
@@ -201,7 +201,7 @@ export class TaskCommentsService {
       });
 
       return successResponse({
-        message: 'Tao comment thanh cong',
+        message: 'Comment added',
         data: {
           id: freshComment!.id,
           content: freshComment!.content,
@@ -262,7 +262,7 @@ export class TaskCommentsService {
     });
 
     return successResponse({
-      message: 'Lay danh sach comment thanh cong',
+      message: 'Comments loaded',
       data: comments.map((comment) => ({
         id: comment.id,
         content: comment.content,
@@ -343,7 +343,7 @@ export class TaskCommentsService {
       await this.notifyMentions(newlyMentioned, currentUser, comment.task);
 
       return successResponse({
-        message: 'Cap nhat comment thanh cong',
+        message: 'Comment updated',
         data: {
           id: saved.id,
           content: saved.content,
@@ -393,7 +393,7 @@ export class TaskCommentsService {
       await removeStoredFiles(fileUrls);
 
       return successResponse({
-        message: 'Xoa comment thanh cong',
+        message: 'Comment deleted',
         data: {
           id: commentId,
         },
@@ -475,7 +475,7 @@ export class TaskCommentsService {
       const freshComment = await this.findCommentOrThrow(projectId, taskId, commentId);
 
       return successResponse({
-        message: 'Them reaction thanh cong',
+        message: 'Reaction added',
         data: {
           commentId: freshComment.id,
           reactions: this.buildReactionSummary(freshComment.reactions || [], currentUser.id),
@@ -487,7 +487,7 @@ export class TaskCommentsService {
       }
 
       console.error('TASK_COMMENT_ADD_REACTION_ERROR:', error);
-      throw new InternalServerErrorException('Them reaction that bai');
+      throw new InternalServerErrorException('Unable to add the reaction');
     }
   }
 
@@ -528,7 +528,7 @@ export class TaskCommentsService {
       const freshComment = await this.findCommentOrThrow(projectId, taskId, commentId);
 
       return successResponse({
-        message: 'Xoa reaction thanh cong',
+        message: 'Reaction removed',
         data: {
           commentId: freshComment.id,
           reactions: this.buildReactionSummary(freshComment.reactions || [], currentUser.id),
@@ -540,7 +540,7 @@ export class TaskCommentsService {
       }
 
       console.error('TASK_COMMENT_REMOVE_REACTION_ERROR:', error);
-      throw new InternalServerErrorException('Xoa reaction that bai');
+      throw new InternalServerErrorException('Unable to remove the reaction');
     }
   }
 }

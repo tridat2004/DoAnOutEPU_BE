@@ -92,7 +92,7 @@ export class AiAssignmentService {
 
       const savedSkill = await this.userSkillRepository.save(skill);
       return successResponse({
-        message: 'Tao skill cho user thanh cong',
+        message: 'Skill added',
         data: {
           id: savedSkill.id,
           userId: user.id,
@@ -128,7 +128,7 @@ export class AiAssignmentService {
     });
 
     return successResponse({
-      message: 'Lay danh sach skill thanh cong',
+      message: 'Skills loaded',
       data: skills.map((skill) => ({
         id: skill.id,
         userId,
@@ -150,14 +150,14 @@ export class AiAssignmentService {
     });
     if (!skill) throw AppErrors.aiAssignment.skillNotFound();
     if (dto.skillName === undefined && dto.levelScore === undefined) {
-      throw AppErrors.common.validationMessages(['Khong co du lieu hop le de cap nhat skill']);
+      throw AppErrors.common.validationMessages(['There is nothing to update']);
     }
 
     if (dto.skillName !== undefined) {
       const normalizedSkillName = dto.skillName.trim().toLowerCase();
 
       if (!normalizedSkillName) {
-        throw AppErrors.common.validationMessages(['Skill name khong duoc de trong']);
+        throw AppErrors.common.validationMessages(['Skill name is required']);
       }
       const duplicateSkill = await this.userSkillRepository.findOne({
         where: {
@@ -183,7 +183,7 @@ export class AiAssignmentService {
       const updatedSkill = await this.userSkillRepository.save(skill);
 
       return successResponse({
-        message: 'Cap nhat skill thanh cong',
+        message: 'Skill updated',
         data: {
           id: updatedSkill.id,
           userId,
@@ -211,7 +211,7 @@ export class AiAssignmentService {
       await this.userSkillRepository.remove(skill);
 
       return successResponse({
-        message: 'Xoa skill thanh cong',
+        message: 'Skill deleted',
         data: {
           id: skill.id,
           userId,
@@ -296,7 +296,7 @@ export class AiAssignmentService {
 
       const savedLog = await this.aiAssignmentLogRepository.save(log);
       return successResponse({
-        message: 'AI goi y nguoi phu hop thanh cong',
+        message: 'Suggestions ready',
         data: {
           logId: savedLog.id,
           task: {
@@ -417,7 +417,7 @@ export class AiAssignmentService {
       if (!latestLog) throw AppErrors.aiAssignment.recommendationNotFound();
 
       return successResponse({
-        message: 'lay goi y AI moi nhat thanh cong',
+        message: 'Latest suggestion loaded',
         data: {
           id: latestLog.id,
           task: {
@@ -467,7 +467,7 @@ export class AiAssignmentService {
       });
 
       return successResponse({
-        message: 'Lay lich su goi y Ai thanh cong',
+        message: 'Suggestion history loaded',
         data: logs.map((log) => ({
           id: log.id,
           recommendedUser: {
@@ -546,7 +546,7 @@ export class AiAssignmentService {
     const oldAssigneeName = task.assignee?.fullName || null;
     if (task.assignee?.id === recommendedUser.id) {
       return successResponse({
-        message: 'Task da duoc gan dung nguoi duoc AI goi y',
+        message: 'The task is already assigned to the suggested person',
         data: {
           taskId: task.id,
           assignee: {
@@ -583,7 +583,7 @@ export class AiAssignmentService {
         },
       });
       return successResponse({
-        message: 'Ap dung goi y AI thanh cong',
+        message: 'Suggestion applied',
         data: {
           aiLogId: latestLog.id,
           task: {
@@ -628,7 +628,7 @@ export class AiAssignmentService {
     }
 
     return successResponse({
-      message: 'AI tao project summary thanh cong',
+      message: 'Project summary ready',
       data: result,
     });
   }
@@ -759,7 +759,7 @@ export class AiAssignmentService {
     }
 
     return successResponse({
-      message: 'AI tao project risk summary thanh cong',
+      message: 'Risk summary ready',
       data: result,
     });
   }
@@ -938,7 +938,7 @@ export class AiAssignmentService {
     }
 
     return successResponse({
-      message: 'AI phan tich rui ro task thanh cong',
+      message: 'Task risk ready',
       data: result,
     });
   }

@@ -22,7 +22,7 @@ export class RolesService {
       });
 
       return successResponse({
-        message: 'Lay danh sach role thanh cong',
+        message: 'Roles loaded',
         data: roles.map((role) => ({
           id: role.id,
           code: role.code,

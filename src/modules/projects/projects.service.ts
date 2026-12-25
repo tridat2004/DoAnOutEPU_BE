@@ -145,7 +145,7 @@ export class ProjectsService {
           actionType: ActivityAction.PROJECT_CREATED,
           targetType: ActivityTargetType.PROJECT,
           targetId: savedProject.id,
-          message: `${owner.fullName} da tao project ${savedProject.name}`,
+          message: `${owner.fullName} created project ${savedProject.name}`,
           metadata: {
             projectId: savedProject.id,
             projectKey: savedProject.projectKey,
@@ -473,7 +473,7 @@ export class ProjectsService {
             actionType: ActivityAction.PROJECT_UPDATED,
             targetType: ActivityTargetType.PROJECT,
             targetId: saved.id,
-            message: `${actor.fullName} da cap nhat project ${saved.name}`,
+            message: `${actor.fullName} updated project ${saved.name}`,
             metadata: {
               projectId: saved.id,
               projectKey: saved.projectKey,
@@ -537,7 +537,7 @@ export class ProjectsService {
             actionType: ActivityAction.PROJECT_DELETED,
             targetType: ActivityTargetType.PROJECT,
             targetId: project.id,
-            message: `${actor.fullName} da xoa project ${project.name}`,
+            message: `${actor.fullName} deleted project ${project.name}`,
             metadata: {
               projectId: project.id,
               projectKey: project.projectKey,
@@ -578,7 +578,7 @@ export class ProjectsService {
 
     if (!project.deletedAt) {
       return successResponse({
-        message: 'Project chua bi xoa',
+        message: 'This project is not deleted',
         data: { id: project.id },
       });
     }
@@ -593,7 +593,7 @@ export class ProjectsService {
             actionType: ActivityAction.PROJECT_RESTORED,
             targetType: ActivityTargetType.PROJECT,
             targetId: project.id,
-            message: `${actor.fullName} da khoi phuc project ${project.name}`,
+            message: `${actor.fullName} restored project ${project.name}`,
             metadata: {
               projectId: project.id,
               projectKey: project.projectKey,
@@ -646,7 +646,7 @@ export class ProjectsService {
       const [projects, total] = await qb.getManyAndCount();
 
       return successPaginationResponse({
-        message: 'Lay danh sach project da xoa thanh cong',
+        message: 'Deleted projects loaded',
         data: projects.map((project) => ({
           id: project.id,
           name: project.name,
@@ -704,7 +704,7 @@ export class ProjectsService {
 
     if (Boolean(project.archivedAt) === archived) {
       return successResponse({
-        message: archived ? 'Project da duoc archive' : 'Project chua bi archive',
+        message: archived ? 'This project is already archived' : 'This project is not archived',
         data: { id: project.id, archivedAt: project.archivedAt },
       });
     }
@@ -723,8 +723,8 @@ export class ProjectsService {
             targetType: ActivityTargetType.PROJECT,
             targetId: saved.id,
             message: archived
-              ? `${actor.fullName} da archive project ${saved.name}`
-              : `${actor.fullName} da bo archive project ${saved.name}`,
+              ? `${actor.fullName} archived project ${saved.name}`
+              : `${actor.fullName} unarchived project ${saved.name}`,
             metadata: {
               projectId: saved.id,
               projectKey: saved.projectKey,
@@ -736,7 +736,7 @@ export class ProjectsService {
       });
 
       return successResponse({
-        message: archived ? 'Archive project thanh cong' : 'Bo archive project thanh cong',
+        message: archived ? 'Project archived' : 'Project unarchived',
         data: { id: updated.id, archivedAt: updated.archivedAt },
       });
     } catch (error) {
@@ -777,7 +777,7 @@ export class ProjectsService {
             actionType: ActivityAction.PROJECT_MEMBER_REMOVED,
             targetType: ActivityTargetType.MEMBER,
             targetId: memberId,
-            message: `${membership.user.fullName} da roi project ${project.name}`,
+            message: `${membership.user.fullName} left project ${project.name}`,
             metadata: {
               memberId,
               removedUserId: membership.user.id,
@@ -789,7 +789,7 @@ export class ProjectsService {
       });
 
       return successResponse({
-        message: 'Roi project thanh cong',
+        message: 'You left the project',
         data: { projectId, userId: currentUser.id },
       });
     } catch (error) {
@@ -800,7 +800,7 @@ export class ProjectsService {
 
   private validateProjectDates(startDate: string | null, endDate: string | null) {
     if (startDate && endDate && startDate > endDate) {
-      throw AppErrors.common.validationMessages(['startDate phai nho hon hoac bang endDate']);
+      throw AppErrors.common.validationMessages(['The start date must not be after the end date']);
     }
   }
 }

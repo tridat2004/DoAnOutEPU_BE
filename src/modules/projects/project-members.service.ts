@@ -120,7 +120,7 @@ export class ProjectMembersService {
         actionType: ActivityAction.PROJECT_MEMBER_ADDED,
         targetType: ActivityTargetType.MEMBER,
         targetId: savedMember.id,
-        message: `${currentUserEntity.fullName} da them ${user.fullName} vao project ${project.name}`,
+        message: `${currentUserEntity.fullName} added ${user.fullName} to project ${project.name}`,
         metadata: {
           memberId: savedMember.id,
           addedUserId: user.id,
@@ -129,7 +129,7 @@ export class ProjectMembersService {
         },
       });
       return successResponse({
-        message: 'Them thanh vien vao project thanh cong',
+        message: 'Member added',
         data: {
           id: savedMember.id,
           projectId: project.id,
@@ -173,7 +173,7 @@ export class ProjectMembersService {
       }
     })
     return successResponse({
-      message: 'Lay danh sach thanh vien thanh cong',
+      message: 'Members loaded',
       data: members.map((member) => ({
         id: member.id,
         user: {
@@ -233,7 +233,7 @@ export class ProjectMembersService {
       const updatedMember = await this.projectMemberRepository.save(member);
 
       return successResponse({
-        message: 'Cap nhat role thanh vien thanh cong',
+        message: 'Member role updated',
         data: {
           id: updatedMember.id,
           projectId: project.id,
@@ -297,7 +297,7 @@ export class ProjectMembersService {
         actionType: ActivityAction.PROJECT_MEMBER_REMOVED,
         targetType: ActivityTargetType.MEMBER,
         targetId: removedId,
-        message: `${currentUserEntity.fullName} da xoa ${member.user.fullName} khoi project ${project.name}`,
+        message: `${currentUserEntity.fullName} removed ${member.user.fullName} from project ${project.name}`,
         metadata: {
           memberId: removedId,
           removedUserId: member.user.id,
@@ -305,7 +305,7 @@ export class ProjectMembersService {
         },
       });
       return successResponse({
-        message: 'Xoa thanh vien khoi project thanh cong',
+        message: 'Member removed',
         data: {
           id: removedId,
           projectId,

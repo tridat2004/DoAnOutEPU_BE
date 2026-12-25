@@ -143,6 +143,12 @@ test('invitation: mail, preview, registration with skills, and the link works on
   const user = await t.signIn(email);
   assert.equal((await ok(user.get(p.url))).myRole.code, 'member');
   assert.equal((await profileOf(user)).skills[0].level, 5);
+  // Both people hear about it once, although two requests raced.
+  const joined = await t.signIn(preview.email, body.password);
+  assert.deepEqual((await ok(joined.get('/notifications'))).items.map((n) => [n.type, n.isRead]), [['project_member_added', false]]);
+  const accepted = (await ok(t.as.manager.get('/notifications?limit=100'))).items.filter((n) => n.type === 'project_invitation_accepted' && n.relatedUrl === `${p.url}/members`);
+  assert.equal(accepted.length, 1);
+  assert.ok(accepted[0].message.includes(body.fullName));
   await fails(t.as.nobody.post('/invitations/preview', { token }), 404);
 });
 
@@ -187,6 +193,7 @@ test('an invited person who got an account meanwhile accepts by signing in', asy
   const user = await t.newUser({ email });
   await fails(t.as.viewer.post('/invitations/accept', { token }), 403);
   await ok(user.post('/invitations/accept', { token }));
+  assert.equal((await ok(user.get('/notifications'))).items.filter((n) => n.type === 'project_member_added' && n.relatedUrl === `${p.url}/members`).length, 1);
   await ok(user.get(p.url));
   await fails(user.post('/invitations/accept', { token }), 404);
 });

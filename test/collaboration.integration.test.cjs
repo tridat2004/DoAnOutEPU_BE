@@ -99,21 +99,22 @@ test('mentions, due reminders and password reset on disposable PostgreSQL', { sk
       const today = '2027-01-31'; // tomorrow is in the next month
       const soon = await task({ assignee: bob, dueDate: '2027-02-01' });
       await task({ assignee: cat, dueDate: today });
+      await task({ assignee: bob, dueDate: '2027-01-24' }); // the oldest overdue day that is still announced
       for (const ignored of [
-        { assignee: bob, dueDate: '2027-02-02' }, { assignee: bob, dueDate: '2027-01-30' }, { assignee: bob, dueDate: today, status: done },
+        { assignee: bob, dueDate: '2027-02-02' }, { assignee: bob, dueDate: '2027-01-23' }, { assignee: bob, dueDate: '2027-01-30', status: done }, { assignee: bob, dueDate: today, status: done },
         { assignee: null, dueDate: today }, { assignee: gone, dueDate: today }, { assignee: outsider, dueDate: today }, { assignee: bob, dueDate: today, deletedAt: new Date() },
       ]) await task(ignored);
       const archived = await repo(Project).save({ name: 'A', projectKey: 'AAA', owner: ann, archivedAt: new Date() });
       await repo(ProjectMember).save({ project: archived, user: bob, role });
       await task({ project: archived, assignee: bob, dueDate: today });
 
-      const failing = new DueRemindersService(db, redis, { notifyTaskDueSoon: async () => { throw new Error('down'); } });
+      const failing = new DueRemindersService(db, redis, { notifyTaskDueSoon: async () => { throw new Error('down'); }, notifyTaskOverdue: async () => { throw new Error('down'); } });
       failing.logger.warn = () => {};
       assert.equal(await failing.remind(today), 0);
-      assert.equal(await reminders.remind(today), 2); // a failed attempt is retried
+      assert.equal(await reminders.remind(today), 3); // a failed attempt is retried
       assert.equal(await reminders.remind(today), 0);
       const sent = await repo(Notification).find({ order: { createdAt: 'ASC' } });
-      assert.deepEqual(sent.map((n) => n.title), ['Task due today', 'Task due tomorrow']);
+      assert.deepEqual(sent.map((n) => n.title), ['Task is overdue', 'Task due today', 'Task due tomorrow']);
 
       await repo(Task).update(soon.id, { assignee: cat });
       assert.equal(await reminders.remind(today), 1); // the new assignee has not been told yet

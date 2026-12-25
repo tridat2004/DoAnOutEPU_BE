@@ -18,7 +18,7 @@ test('profile and invitation lifecycle on disposable PostgreSQL', {skip:!process
   const role=await save(Role,{code:'member',name:'Member'});const project=await save(Project,{owner,name:'Invitation test',projectKey:'INV',status:'ACTIVE'});
   const talent=new TalentService(db);let sent=[];let fail=false;
   const mail={assertConfigured(){},async send(email,name,token){if(fail)throw Error('SMTP failed');sent.push({email,name,token})}};
-  const invites=new InvitationsService(db,talent,mail);
+  const invites=new InvitationsService(db,talent,mail,{notifyProjectMemberAdded:async()=>{},notifyInvitationAccepted:async()=>{}});
   const catalog=await talent.catalog();const react=catalog.find(s=>s.name==='React');assert(react);
   assert.equal((await talent.createSkill({name:'React.js',category:'Frontend'})).id,react.id);
   const initial=await talent.profile(other.id);assert.equal(initial.version,0);

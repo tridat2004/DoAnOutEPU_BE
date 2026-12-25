@@ -178,7 +178,7 @@ export class AuthService {
     if (!user.isActive) throw AppErrors.auth.accountDisabled();
 
     return successResponse({
-      message: 'Lay thong tin user thanh cong',
+      message: 'User loaded',
       data: await this.buildAuthProfile(user),
     });
   }
@@ -249,7 +249,7 @@ export class AuthService {
       await this.startSession(user, res);
 
       return successResponse({
-        message: 'Dang nhap thanh cong',
+        message: 'Signed in',
         data: await this.buildAuthProfile(user),
       });
     } catch {
@@ -359,7 +359,7 @@ export class AuthService {
     setAuthCookie(res, newAccessToken, newRefreshToken);
 
     return successResponse({
-      message: 'Refresh token thanh cong',
+      message: 'Session refreshed',
       data: await this.buildAuthProfile(user),
     });
   }
@@ -383,7 +383,7 @@ export class AuthService {
     clearAuthCookies(res);
 
     return successResponse({
-      message: 'Dang xuat thanh cong',
+      message: 'Signed out',
       data: null,
     });
   }
@@ -449,7 +449,7 @@ export class AuthService {
     await this.redisService.deleteByPattern(`auth:refresh:${userId}:*`);
     await this.startSession(user, res);
 
-    return successResponse({ message: 'Doi mat khau thanh cong', data: { id: user.id } });
+    return successResponse({ message: 'Password changed', data: { id: user.id } });
   }
 
   async createManagedUser(dto: RegisterDto, systemRole: SystemRole = SystemRole.USER) {
@@ -463,7 +463,7 @@ export class AuthService {
     }
 
     return successResponse({
-      message: isActive ? 'Mo khoa tai khoan thanh cong' : 'Khoa tai khoan thanh cong',
+      message: isActive ? 'Account reactivated' : 'Account suspended',
       data: this.sanitizeUser(user),
     });
   }
@@ -474,13 +474,13 @@ export class AuthService {
     const fullName = dto.fullName?.trim();
 
     if (dto.email !== undefined && !email) {
-      throw AppErrors.common.validationMessages(['Email khong duoc de trong']);
+      throw AppErrors.common.validationMessages(['Email is required']);
     }
     if (dto.userName !== undefined && !username) {
-      throw AppErrors.common.validationMessages(['Username khong duoc de trong']);
+      throw AppErrors.common.validationMessages(['Username is required']);
     }
     if (dto.fullName !== undefined && !fullName) {
-      throw AppErrors.common.validationMessages(['Full name khong duoc de trong']);
+      throw AppErrors.common.validationMessages(['Full name is required']);
     }
 
     const user = await this.usersService.updateProfile(userId, {
@@ -491,7 +491,7 @@ export class AuthService {
     if (email !== undefined) await this.revokePasswordReset(userId);
 
     return successResponse({
-      message: 'Cap nhat tai khoan thanh cong',
+      message: 'Account updated',
       data: this.sanitizeUser(user),
     });
   }
@@ -499,7 +499,7 @@ export class AuthService {
   async updateManagedUserRole(userId: string, systemRole: SystemRole) {
     const user = await this.usersService.updateSystemRole(userId, systemRole);
     return successResponse({
-      message: 'Cap nhat system role thanh cong',
+      message: 'System role updated',
       data: this.sanitizeUser(user),
     });
   }
@@ -513,7 +513,7 @@ export class AuthService {
     await this.redisService.del(this.getLoginAttemptKey(user.email));
 
     return successResponse({
-      message: 'Reset mat khau thanh cong',
+      message: 'Password reset',
       data: { id: user.id },
     });
   }
@@ -545,7 +545,7 @@ export class AuthService {
       });
 
       return successResponse({
-        message: 'Tao tai khoan thanh cong',
+        message: 'Account created',
         data: this.sanitizeUser(user),
       });
     } catch {

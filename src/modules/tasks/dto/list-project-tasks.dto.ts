@@ -13,44 +13,44 @@ import {
 
 export class ListProjectTasksDto {
   @IsOptional()
-  @IsUUID('4', { message: 'statusId khong hop le' })
+  @IsUUID('4', { message: 'statusId is not valid' })
   statusId?: string;
 
   @IsOptional()
-  @IsUUID('4', { message: 'priorityId khong hop le' })
+  @IsUUID('4', { message: 'priorityId is not valid' })
   priorityId?: string;
 
   @IsOptional()
-  @IsUUID('4', { message: 'assigneeUserId khong hop le' })
+  @IsUUID('4', { message: 'assigneeUserId is not valid' })
   assigneeUserId?: string;
 
   @IsOptional()
-  @IsString({ message: 'keyword phai la chuoi' })
-  @MaxLength(255, { message: 'keyword toi da 255 ky tu' })
+  @IsString({ message: 'keyword must be text' })
+  @MaxLength(255, { message: 'keyword must be at most 255 characters' })
   keyword?: string;
 
   @IsOptional()
-  @IsDateOnly('dueFrom khong hop le')
+  @IsDateOnly('dueFrom is not valid')
   dueFrom?: string;
 
   @IsOptional()
-  @IsDateOnly('dueTo khong hop le')
+  @IsDateOnly('dueTo is not valid')
   dueTo?: string;
 
   @IsOptional()
-  @IsIn(['mine', 'due_soon', 'overdue'], { message: 'quickFilter khong hop le' })
+  @IsIn(['mine', 'due_soon', 'overdue'], { message: 'quickFilter is not valid' })
   quickFilter?: 'mine' | 'due_soon' | 'overdue';
 
   @IsOptional()
   @Transform(({ value }) => Number(value ?? 1))
-  @IsInt({ message: 'page phai la so nguyen' })
-  @Min(1, { message: 'page phai lon hon hoac bang 1' })
+  @IsInt({ message: 'page must be a whole number' })
+  @Min(1, { message: 'page must be at least 1' })
   page?: number = 1;
 
   @IsOptional()
   @Transform(({ value }) => Number(value ?? 10))
-  @IsInt({ message: 'limit phai la so nguyen' })
-  @Min(1, { message: 'limit phai lon hon hoac bang 1' })
-  @Max(100, { message: 'limit toi da 100' })
+  @IsInt({ message: 'limit must be a whole number' })
+  @Min(1, { message: 'limit must be at least 1' })
+  @Max(100, { message: 'limit must be at most 100' })
   limit?: number = 10;
 }

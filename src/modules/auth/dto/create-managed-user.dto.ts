@@ -4,6 +4,6 @@ import { SystemRole } from '../constants/system-role.constant';
 
 export class CreateManagedUserDto extends RegisterDto {
   @IsOptional()
-  @IsEnum(SystemRole, { message: 'systemRole khong hop le' })
+  @IsEnum(SystemRole, { message: 'systemRole is not valid' })
   systemRole?: SystemRole;
 }

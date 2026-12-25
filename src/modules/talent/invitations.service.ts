@@ -1,4 +1,4 @@
-﻿import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+﻿import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { createHash, randomBytes } from 'crypto';
 import { hash } from 'bcryptjs';
@@ -9,12 +9,14 @@ import { SystemRole } from '../auth/constants/system-role.constant';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { AcceptInviteDto, InviteDto } from './talent.dto';
 import { TalentService } from './talent.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { InvitationMailService } from './invitation-mail.service';
 export const tokenHash=(token:string)=>createHash('sha256').update(token).digest('hex');
 type Invitation={id:string;project_id:string;email:string;role_id:string;invited_by:string;proposed_skills:{skillId:string;level:number}[];expires_at:Date;accepted_at:Date|null;revoked_at:Date|null;delivery_status:string};
 @Injectable()
 export class InvitationsService {
-  constructor(private readonly db:DataSource,private readonly talent:TalentService,private readonly mail:InvitationMailService) {}
+  private readonly logger=new Logger(InvitationsService.name);
+  constructor(private readonly db:DataSource,private readonly talent:TalentService,private readonly mail:InvitationMailService,private readonly notifications:NotificationsService) {}
   async create(projectId:string,dto:InviteDto,actor:AuthenticatedUser) {
     const project=await this.talent.authorizeProject(projectId,actor);
     this.mail.assertConfigured();
@@ -60,7 +62,7 @@ export class InvitationsService {
     await this.active(dto.token,this.db.manager);
     const passwordHash=await hash(dto.password,12);
     try {
-      return await this.db.transaction(async tx=>{
+      const joined=await this.db.transaction(async tx=>{
         const invite=await this.active(dto.token,tx,true);
         const [existing]=await tx.query('SELECT id FROM users WHERE lower(email)=lower($1) OR lower(username)=lower($2)',[invite.email,dto.username]);
         if(existing) throw new ConflictException('Account or username already exists. Sign in if this email belongs to you, or choose another username.');
@@ -69,24 +71,35 @@ export class InvitationsService {
         await tx.query('INSERT INTO user_profiles(user_id) VALUES ($1)',[user.id]);
         for(const s of skills) await tx.query("INSERT INTO user_skills(user_id,skill_name,level_score,catalog_id,source) VALUES ($1,$2,$3,$4,'self')",[user.id,s.name,s.level*20,s.skillId]);
         await this.join(tx,invite,user);
-        return {projectId:invite.project_id,email:invite.email};
+        return {invite,user};
       });
+      return await this.announce(joined.invite,joined.user);
     } catch(error) { if((error as {code?:string}).code==='23505') throw new ConflictException('Account or membership already exists');throw error; }
   }
   async acceptExisting(token:string,actor:AuthenticatedUser) {
-    return this.db.transaction(async tx=>{
+    const joined=await this.db.transaction(async tx=>{
       const invite=await this.active(token,tx,true);
       const user=await tx.findOneBy(User,{id:actor.id,isActive:true});
       if(!user || user.email.toLowerCase()!==invite.email.toLowerCase()) throw new ForbiddenException('Sign in with the invited email address');
-      await this.join(tx,invite,user);
-      return {projectId:invite.project_id,email:invite.email};
+      return {invite,user,isNew:await this.join(tx,invite,user)};
     });
+    return joined.isNew ? this.announce(joined.invite,joined.user) : {projectId:joined.invite.project_id,email:joined.invite.email};
   }
   private async join(tx:EntityManager,invite:Invitation,user:User) {
     // Ignore pre-filled suggestions for an existing user: never overwrite their skills.
     const exists=await tx.findOneBy(ProjectMember,{project:{id:invite.project_id},user:{id:user.id}});
     if(!exists) await tx.save(ProjectMember,tx.create(ProjectMember,{project:{id:invite.project_id},user,role:{id:invite.role_id},joinedAt:new Date()}));
     await tx.query('UPDATE project_invitations SET accepted_at=now() WHERE id=$1',[invite.id]);
+    return !exists;
+  }
+  /** Tells the new member and the person who invited them. They have joined already, so a failure here is only logged. */
+  private async announce(invite:Invitation,user:User) {
+    try {
+      const [project]=await this.db.query('SELECT name FROM projects WHERE id=$1',[invite.project_id]);
+      await this.notifications.notifyProjectMemberAdded(user.id,project.name,invite.project_id);
+      await this.notifications.notifyInvitationAccepted(invite.invited_by,user.fullName,project.name,invite.project_id);
+    } catch(error) { this.logger.error(`Invitation notifications failed: ${String(error)}`); }
+    return {projectId:invite.project_id,email:invite.email};
   }
 }
 

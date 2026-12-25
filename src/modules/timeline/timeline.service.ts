@@ -55,7 +55,7 @@ export class TimelineService {
     });
 
     return successResponse({
-      message: 'Lay du lieu timeline thanh cong',
+      message: 'Timeline loaded',
       data: {
         project: {
           id: project.id,

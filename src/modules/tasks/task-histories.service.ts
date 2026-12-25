@@ -94,7 +94,7 @@ export class TaskHistoriesService {
     });
 
     return successResponse({
-      message: 'Lay lich su task thanh cong',
+      message: 'Task history loaded',
       data: histories.map((item) => ({
         id: item.id,
         fieldName: item.fieldName,
