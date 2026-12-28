@@ -64,6 +64,11 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
     }
   }
 
+  /** Closes every connection of the user, for example when the account is suspended. */
+  disconnectUser(userId: string) {
+    this.server?.in(this.userRoom(userId)).disconnectSockets(true);
+  }
+
   pushToUser(userId: string, payload: unknown) {
     this.server.to(this.userRoom(userId)).emit('notification:new', payload);
   }

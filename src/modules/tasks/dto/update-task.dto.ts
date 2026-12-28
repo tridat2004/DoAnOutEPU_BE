@@ -17,6 +17,11 @@ export class UpdateTaskDto {
   @IsString({ message: 'Description must be text' })
   description?: string;
 
+  /** The description the editor started from. When it is no longer the current one, the save is refused. */
+  @IsOptional()
+  @IsString({ message: 'previousDescription must be text' })
+  previousDescription?: string;
+
   @IfPresent()
   @IsUUID('4', { message: 'taskTypeId is not valid' })
   taskTypeId?: string;

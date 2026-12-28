@@ -37,7 +37,7 @@ test('admin user management on disposable PostgreSQL', { skip: !process.env.RUN_
       deleteByPattern: async (pattern) => { for (const key of cache.keys()) if (key.startsWith(pattern.replace('*', ''))) cache.delete(key); },
       incrementWithExpiry: async (key) => { cache.set(key, String(Number(cache.get(key) ?? 0) + 1)); return Number(cache.get(key)); },
     };
-    const auth = new AuthService(users, new JwtService({}), redis, db.getRepository(ProjectMember), {});
+    const auth = new AuthService(users, new JwtService({}), redis, db.getRepository(ProjectMember), {}, { disconnectUser() {} });
     const controller = new AdminUsersController(auth, users);
     const make = (name, isActive, systemRole) => db.getRepository(User).save({ email: `${name}@example.test`, username: name, fullName: name, passwordHash: 'unused', isActive, systemRole });
     await make('ann', true, 'ADMIN');

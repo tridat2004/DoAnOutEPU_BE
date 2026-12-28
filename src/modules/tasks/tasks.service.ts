@@ -244,7 +244,7 @@ export class TasksService {
       if (error instanceof AppException) {
         throw error;
       }
-      throw AppErrors.task.taskCreationFailed();
+      throw AppErrors.task.taskCreationFailed().causedBy(error);
     }
   }
   async getTasks(projectId: string, query: ListProjectTasksDto, currentUser: AuthenticatedUser) {
@@ -352,8 +352,8 @@ export class TasksService {
           totalPages,
         },
       });
-    } catch {
-      throw AppErrors.task.taskListLoadFailed();
+    } catch (error) {
+      throw AppErrors.task.taskListLoadFailed().causedBy(error);
     }
   }
 
@@ -451,7 +451,7 @@ export class TasksService {
       });
     } catch (error) {
       if (error instanceof AppException) throw error;
-      throw AppErrors.task.taskListLoadFailed();
+      throw AppErrors.task.taskListLoadFailed().causedBy(error);
     }
   }
   private serializeTaskListItem(task: Task) {
@@ -594,6 +594,14 @@ export class TasksService {
 
     if (dto.description !== undefined) {
       const nextDescription = dto.description?.trim() || null;
+      const current = task.description?.trim() || null;
+      if (
+        dto.previousDescription != null &&
+        (dto.previousDescription.trim() || null) !== current &&
+        nextDescription !== current
+      ) {
+        throw AppErrors.task.taskDescriptionChanged();
+      }
       if ((task.description || null) !== nextDescription) {
         changes.push({
           fieldName: 'description',
@@ -812,7 +820,7 @@ export class TasksService {
       if (error instanceof AppException) {
         throw error;
       }
-      throw AppErrors.task.taskUpdateFailed();
+      throw AppErrors.task.taskUpdateFailed().causedBy(error);
     }
   }
 
@@ -1033,7 +1041,7 @@ export class TasksService {
         requestedTargetIndex,
         error,
       });
-      throw AppErrors.task.taskStatusUpdateFailed();
+      throw AppErrors.task.taskStatusUpdateFailed().causedBy(error);
     }
   }
 
@@ -1126,7 +1134,7 @@ export class TasksService {
       });
     } catch (error) {
       if (error instanceof AppException) throw error;
-      throw AppErrors.task.taskDeleteFailed();
+      throw AppErrors.task.taskDeleteFailed().causedBy(error);
     }
   }
 
@@ -1207,7 +1215,7 @@ export class TasksService {
       });
     } catch (error) {
       if (error instanceof AppException) throw error;
-      throw AppErrors.task.taskRestoreFailed();
+      throw AppErrors.task.taskRestoreFailed().causedBy(error);
     }
   }
   async createTaskType(dto: CreateTaskTypeDto) {
@@ -1234,8 +1242,8 @@ export class TasksService {
         message: 'Task type created',
         data: saved,
       });
-    } catch {
-      throw AppErrors.task.taskTypeCreationFailed();
+    } catch (error) {
+      throw AppErrors.task.taskTypeCreationFailed().causedBy(error);
     }
   }
 
@@ -1266,8 +1274,8 @@ export class TasksService {
         message: 'Task status created',
         data: saved,
       });
-    } catch {
-      throw AppErrors.task.taskStatusCreationFailed();
+    } catch (error) {
+      throw AppErrors.task.taskStatusCreationFailed().causedBy(error);
     }
   }
 
@@ -1296,8 +1304,8 @@ export class TasksService {
         message: 'Priority created',
         data: saved,
       });
-    } catch {
-      throw AppErrors.task.priorityCreationFailed();
+    } catch (error) {
+      throw AppErrors.task.priorityCreationFailed().causedBy(error);
     }
   }
   private async resolveAssignee(projectId: string, assigneeUserId: string) {

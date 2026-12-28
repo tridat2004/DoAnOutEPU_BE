@@ -1,0 +1,17 @@
+# Secrets and local data must never end up in an image.
+.env
+.env.*
+!.env.example
+.git
+.local-backups
+uploads
+
+# Rebuilt inside the image; copies from Windows would not run there.
+node_modules
+dist
+*.tsbuildinfo
+
+test
+docs
+coverage
+*.log

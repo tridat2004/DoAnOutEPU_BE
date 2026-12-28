@@ -229,7 +229,7 @@ export class TaskCommentsService {
       }
 
       console.error('TASK_COMMENT_CREATE_ERROR:', error);
-      throw AppErrors.task.commentCreationFailed();
+      throw AppErrors.task.commentCreationFailed().causedBy(error);
     }
   }
 
@@ -370,7 +370,7 @@ export class TaskCommentsService {
         throw error;
       }
       console.error('TASK_COMMENT_UPDATE_ERROR:', error);
-      throw AppErrors.task.commentUpdateFailed();
+      throw AppErrors.task.commentUpdateFailed().causedBy(error);
     }
   }
 
@@ -404,7 +404,7 @@ export class TaskCommentsService {
       }
 
       console.error('TASK_COMMENT_DELETE_ERROR:', error);
-      throw AppErrors.task.commentDeletionFailed();
+      throw AppErrors.task.commentDeletionFailed().causedBy(error);
     }
   }
 

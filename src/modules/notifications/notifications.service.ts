@@ -49,7 +49,7 @@ export class NotificationsService {
             if (error instanceof AppException) {
                 throw error;
             }
-            throw AppErrors.notification.notificationCreationFailed();
+            throw AppErrors.notification.notificationCreationFailed().causedBy(error);
         }
     }
 
@@ -152,7 +152,7 @@ export class NotificationsService {
             });
         } catch (error) {
             console.error('NOTIFICATION_ERROR:', error);
-            throw AppErrors.notification.notificationLoadFailed();
+            throw AppErrors.notification.notificationLoadFailed().causedBy(error);
         }
     }
 
@@ -205,7 +205,7 @@ export class NotificationsService {
             });
         } catch (error) {
             console.error('NOTIFICATION_ERROR:', error);
-            throw AppErrors.notification.notificationReadFailed();
+            throw AppErrors.notification.notificationReadFailed().causedBy(error);
         }
     }
 
@@ -235,7 +235,7 @@ export class NotificationsService {
             });
         } catch (error) {
             console.error('NOTIFICATION_ERROR:', error);
-            throw AppErrors.notification.notificationReadFailed();
+            throw AppErrors.notification.notificationReadFailed().causedBy(error);
         }
     }
 
@@ -276,7 +276,7 @@ export class NotificationsService {
             });
         } catch (error) {
             console.error('NOTIFICATION_ERROR:', error);
-            throw AppErrors.notification.notificationDeleteFailed();
+            throw AppErrors.notification.notificationDeleteFailed().causedBy(error);
         }
     }
 

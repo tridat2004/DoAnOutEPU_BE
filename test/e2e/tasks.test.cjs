@@ -256,3 +256,16 @@ test('shared task settings: everyone reads, only system admins add', async () =>
     await fails(t.as.sysadmin.post(`/task-meta/${path}`, { ...body, code: `${code}2`, name: '  ' }), 400);
   }
 });
+
+test('a description changed by someone else meanwhile is not overwritten without a warning', async () => {
+  const project = await t.newProject();
+  const task = await project.newTask({ description: 'Original' });
+  const url = `${project.url}/tasks/${task.id}`;
+  await ok(t.as.manager.patch(url, { description: 'By the manager', previousDescription: 'Original' }));
+  await fails(t.as.member.patch(url, { description: 'By the member', previousDescription: 'Original' }), 409, 'TASK_DESCRIPTION_CHANGED');
+  assert.equal((await ok(t.as.member.get(url))).description, 'By the manager');
+  await ok(t.as.member.patch(url, { description: 'By the member', previousDescription: 'By the manager' }));
+  await ok(t.as.member.patch(url, { description: '', previousDescription: 'By the member' }));
+  await ok(t.as.member.patch(url, { description: 'Starting from nothing', previousDescription: '' }));
+  await fails(t.as.member.patch(url, { description: 'x', previousDescription: 5 }), 400);
+});

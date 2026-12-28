@@ -40,7 +40,7 @@ test('five wrong passwords lock the login, even with the right password, until a
   await ok(login(NEW));
 });
 
-test('refresh rotates the token; replaying the old one ends the session', async () => {
+test('refresh rotates the token; replaying the old one later ends the session', async () => {
   const user = await t.newUser();
   const stolen = new t.ApiClient(t.base);
   stolen.cookies = new Map(user.cookies);
@@ -48,8 +48,24 @@ test('refresh rotates the token; replaying the old one ends the session', async 
   await ok(user.post('/auth/refresh'));
   assert.notEqual(user.cookies.get('refresh_token'), stolen.cookies.get('refresh_token'));
   await ok(user.get('/auth/me'));
+  await t.redis.del(await t.redis.keys('auth:refresh-used:*')); // as if the 10 seconds for other tabs had passed
   await fails(stolen.post('/auth/refresh'), 401);
   await fails(user.get('/auth/me'), 401);
+});
+
+test('tabs refreshing at the same moment all stay signed in, and the next refresh still works', async () => {
+  const people = await Promise.all(Array.from({ length: 6 }, () => t.newUser()));
+  await new Promise((r) => setTimeout(r, 1100)); // tokens carry a time in seconds
+  await Promise.all(people.map(async (user) => {
+    const old = new Map(user.cookies);
+    const tabs = Array.from({ length: 4 }, () => Object.assign(new t.ApiClient(t.base), { cookies: new Map(old) }));
+    await Promise.all(tabs.map((tab) => ok(tab.post('/auth/refresh'))));
+    for (const tab of tabs) await ok(tab.get('/auth/me'));
+    const rotated = tabs.filter((tab) => tab.cookies.get('refresh_token') !== old.get('refresh_token'));
+    assert.equal(rotated.length, 1, 'only one answer may replace the refresh token the tabs share');
+    await ok(rotated[0].post('/auth/refresh'));
+    await ok(rotated[0].get('/auth/me'));
+  }));
 });
 
 test('refresh rejects a missing, broken or wrong type of token', async () => {
@@ -147,6 +163,7 @@ test('admin edits, locks and unlocks accounts; locking ends every session', asyn
   await ok(sysadmin.patch(`${url}/status`, { isActive: false }));
   await fails(user.get('/auth/me'), 401);
   await fails(t.as.nobody.post('/auth/login', { email: user.me.email, password: PASSWORD }), 403, 'ACCOUNT_DISABLED');
+  await fails(t.as.nobody.post('/auth/login', { email: user.me.email, password: 'Wrong123!' }), 401, 'INVALID_CREDENTIALS');
   await ok(sysadmin.patch(`${url}/status`, { isActive: true }));
   await t.signIn(user.me.email);
   await fails(sysadmin.patch(`${url}/status`, { isActive: 'no' }), 400);

@@ -185,7 +185,7 @@ export class BoardService {
       return this.getBoard(projectId, board.id);
     } catch (error) {
       if (error instanceof AppException) throw error;
-      throw AppErrors.task.boardUpdateFailed();
+      throw AppErrors.task.boardUpdateFailed().causedBy(error);
     }
   }
 
@@ -318,7 +318,7 @@ export class BoardService {
       });
     } catch (error) {
       if (error instanceof AppException) throw error;
-      throw AppErrors.task.boardUpdateFailed();
+      throw AppErrors.task.boardUpdateFailed().causedBy(error);
     }
   }
 

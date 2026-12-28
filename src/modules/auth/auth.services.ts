@@ -9,7 +9,8 @@ import { successResponse } from '../../common/response';
 import { RedisService } from '../../shared/redis/redis.service';
 import { UsersService } from '../users/users.service';
 import { User } from '../users/entities/user.entity';
-import { clearAuthCookies, setAuthCookie } from './auth-cookie.util';
+import { clearAuthCookies, setAccessCookie, setAuthCookie } from './auth-cookie.util';
+import { NotificationsGateway } from '../notifications/notifications.gateway';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -27,6 +28,10 @@ export class AuthService {
   /** Higher than the limit per account, because a whole office can share one address. */
   private readonly maxFailedLoginsPerIp = 30;
   private readonly loginAttemptTtlSeconds = 15 * 60;
+  /** How long after a rotation the previous refresh token still counts as another tab, not as a stolen one. */
+  private readonly refreshGraceSeconds = 10;
+  /** Compared when the account does not exist, so that answer takes as long as a wrong password. */
+  private readonly decoyHash = bcrypt.hash(randomUUID(), 10);
 
   constructor(
     private readonly usersService: UsersService,
@@ -36,6 +41,7 @@ export class AuthService {
     private readonly projectMemberRepository: Repository<ProjectMember>,
     @InjectRepository(Permission)
     private readonly permissionRepository: Repository<Permission>,
+    private readonly notificationsGateway: NotificationsGateway,
   ) {}
 
   private get accessExpiresIn(): StringValue {
@@ -57,8 +63,8 @@ export class AuthService {
   private async hashPassword(password: string) {
     try {
       return await bcrypt.hash(password, 10);
-    } catch {
-      throw AppErrors.auth.passwordHashFailed();
+    } catch (error) {
+      throw AppErrors.auth.passwordHashFailed().causedBy(error);
     }
   }
 
@@ -75,6 +81,12 @@ export class AuthService {
   async revokePasswordReset(userId: string) {
     const linkKey = await this.redisService.take(this.passwordResetKey(userId));
     if (linkKey) await this.redisService.del(linkKey);
+  }
+
+  /** Signs the user out everywhere. An open socket is only checked when it connects, so it is closed too. */
+  private async endAllSessions(userId: string) {
+    await this.redisService.deleteByPattern(`auth:refresh:${userId}:*`);
+    this.notificationsGateway.disconnectUser(userId);
   }
 
   private getLoginAttemptKey(email: string) {
@@ -226,12 +238,9 @@ export class AuthService {
     const user = await this.usersService.findByEmail(normalizedEmail);
 
     if (!user) {
+      await bcrypt.compare(dto.password, await this.decoyHash);
       await this.recordFailedLogin(loginAttemptKey, ipAttemptKey);
       throw AppErrors.auth.invalidCredentials();
-    }
-
-    if (!user.isActive) {
-      throw AppErrors.auth.accountDisabled();
     }
 
     const isPasswordValid = await bcrypt.compare(
@@ -243,6 +252,9 @@ export class AuthService {
       throw AppErrors.auth.invalidCredentials();
     }
 
+    // Only said to someone who knows the password, or anyone could find out which emails have accounts.
+    if (!user.isActive) throw AppErrors.auth.accountDisabled();
+
     await this.redisService.del(loginAttemptKey);
 
     try {
@@ -252,8 +264,8 @@ export class AuthService {
         message: 'Signed in',
         data: await this.buildAuthProfile(user),
       });
-    } catch {
-      throw AppErrors.auth.loginSessionCreationFailed();
+    } catch (error) {
+      throw AppErrors.auth.loginSessionCreationFailed().causedBy(error);
     }
   }
 
@@ -301,6 +313,13 @@ export class AuthService {
     }
 
     const key = this.getRefreshSessionKey(payload.sub, payload.sid);
+    const incomingHash = this.hashToken(refreshToken);
+    // Tabs share their cookies, so two of them can send the same token at once. Only the first rotates it.
+    const isFirstUse = await this.redisService.setIfAbsent(
+      `auth:refresh-used:${incomingHash}`,
+      '1',
+      this.refreshGraceSeconds,
+    );
     const sessionRaw = await this.redisService.get(key);
 
     if (!sessionRaw) {
@@ -334,7 +353,14 @@ export class AuthService {
       throw AppErrors.auth.invalidRefreshSession();
     }
 
-    const incomingHash = this.hashToken(refreshToken);
+    if (!isFirstUse) {
+      // The other tab's answer carries the new refresh token; replacing it here would break the session.
+      setAccessCookie(res, await this.signAccessToken(user, payload.sid));
+      return successResponse({
+        message: 'Session refreshed',
+        data: await this.buildAuthProfile(user),
+      });
+    }
 
     if (session.tokenHash !== incomingHash) {
       await this.redisService.del(key);
@@ -458,9 +484,7 @@ export class AuthService {
 
   async updateManagedUserStatus(userId: string, isActive: boolean) {
     const user = await this.usersService.updateStatus(userId, isActive);
-    if (!isActive) {
-      await this.redisService.deleteByPattern(`auth:refresh:${userId}:*`);
-    }
+    if (!isActive) await this.endAllSessions(userId);
 
     return successResponse({
       message: isActive ? 'Account reactivated' : 'Account suspended',
@@ -507,7 +531,7 @@ export class AuthService {
   async resetManagedUserPassword(userId: string, password: string) {
     const passwordHash = await this.hashPassword(password);
     const user = await this.usersService.updatePasswordHash(userId, passwordHash);
-    await this.redisService.deleteByPattern(`auth:refresh:${userId}:*`);
+    await this.endAllSessions(userId);
     await this.revokePasswordReset(userId);
     // Someone who forgot their password has usually locked themselves out by guessing.
     await this.redisService.del(this.getLoginAttemptKey(user.email));
@@ -548,8 +572,8 @@ export class AuthService {
         message: 'Account created',
         data: this.sanitizeUser(user),
       });
-    } catch {
-      throw AppErrors.auth.accountCreationFailed();
+    } catch (error) {
+      throw AppErrors.auth.accountCreationFailed().causedBy(error);
     }
   }
 }

@@ -148,8 +148,8 @@ export class ProjectMembersService {
           addedBy: currentUser.id,
         },
       })
-    } catch {
-      throw AppErrors.project.memberCreationFailed();
+    } catch (error) {
+      throw AppErrors.project.memberCreationFailed().causedBy(error);
     }
   }
 
@@ -255,7 +255,7 @@ export class ProjectMembersService {
       if (error instanceof AppException) {
         throw error;
       }
-      throw AppErrors.project.memberRoleUpdateFailed();
+      throw AppErrors.project.memberRoleUpdateFailed().causedBy(error);
     }
   }
 
@@ -317,7 +317,7 @@ export class ProjectMembersService {
       if (error instanceof AppException) {
         throw error
       }
-      throw AppErrors.project.memberDeletionFailed();
+      throw AppErrors.project.memberDeletionFailed().causedBy(error);
     }
   }
 }

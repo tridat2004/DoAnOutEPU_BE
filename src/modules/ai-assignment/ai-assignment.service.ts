@@ -104,7 +104,7 @@ export class AiAssignmentService {
       if (error instanceof AppException) {
         throw error;
       }
-      throw AppErrors.aiAssignment.skillCreationFailed();
+      throw AppErrors.aiAssignment.skillCreationFailed().causedBy(error);
     }
   }
 
@@ -191,8 +191,8 @@ export class AiAssignmentService {
           levelScore: updatedSkill.levelScore,
         },
       });
-    } catch {
-      throw AppErrors.aiAssignment.skillUpdateFailed();
+    } catch (error) {
+      throw AppErrors.aiAssignment.skillUpdateFailed().causedBy(error);
     }
   }
 
@@ -217,8 +217,8 @@ export class AiAssignmentService {
           userId,
         },
       });
-    } catch {
-      throw AppErrors.aiAssignment.skillDeletionFailed();
+    } catch (error) {
+      throw AppErrors.aiAssignment.skillDeletionFailed().causedBy(error);
     }
   }
 
@@ -320,7 +320,7 @@ export class AiAssignmentService {
       });
     } catch (error) {
       console.error('AI LOG SAVE ERROR:', error);
-      throw AppErrors.aiAssignment.recommendationLogFailed();
+      throw AppErrors.aiAssignment.recommendationLogFailed().causedBy(error);
     }
   }
   private buildRecommendationPayload(
@@ -391,7 +391,7 @@ export class AiAssignmentService {
       if (error instanceof AppException) {
         throw error;
       }
-      throw AppErrors.aiAssignment.aiServiceCallFailed();
+      throw AppErrors.aiAssignment.aiServiceCallFailed().causedBy(error);
     }
   }
 
@@ -441,7 +441,7 @@ export class AiAssignmentService {
       if (error instanceof AppException) {
         throw error;
       }
-      throw AppErrors.aiAssignment.recommendationLoadFailed();
+      throw AppErrors.aiAssignment.recommendationLoadFailed().causedBy(error);
     }
   }
 
@@ -482,8 +482,8 @@ export class AiAssignmentService {
           createdAt: log.createdAt,
         })),
       });
-    } catch {
-      throw AppErrors.aiAssignment.recommendationLoadFailed();
+    } catch (error) {
+      throw AppErrors.aiAssignment.recommendationLoadFailed().causedBy(error);
     }
   }
 
@@ -600,8 +600,8 @@ export class AiAssignmentService {
           appliedBy: currentUser.id,
         },
       });
-    } catch {
-      throw AppErrors.aiAssignment.aiAssignFailed();
+    } catch (error) {
+      throw AppErrors.aiAssignment.aiAssignFailed().causedBy(error);
     }
   }
 
@@ -714,7 +714,7 @@ export class AiAssignmentService {
       this.logger.warn(
         `AI project summary failed: ${error?.response?.status ?? error?.message} ${JSON.stringify(error?.response?.data ?? '')}`,
       );
-      throw AppErrors.aiAssignment.projectSummaryFailed();
+      throw AppErrors.aiAssignment.projectSummaryFailed().causedBy(error);
     }
   }
 
@@ -850,7 +850,7 @@ export class AiAssignmentService {
       this.logger.warn(
         `AI project risk failed: ${error?.response?.status ?? error?.message} ${JSON.stringify(error?.response?.data ?? '')}`,
       );
-      throw AppErrors.aiAssignment.projectRiskSummaryFailed();
+      throw AppErrors.aiAssignment.projectRiskSummaryFailed().causedBy(error);
     }
   }
 
@@ -1004,8 +1004,8 @@ export class AiAssignmentService {
       );
 
       return response.data;
-    } catch {
-      throw AppErrors.aiAssignment.taskRiskFailed();
+    } catch (error) {
+      throw AppErrors.aiAssignment.taskRiskFailed().causedBy(error);
     }
   }
 }

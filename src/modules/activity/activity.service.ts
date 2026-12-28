@@ -41,8 +41,7 @@ export class ActivityService {
 
       return await repository.save(activity);
     } catch (error) {
-      console.error('ACTIVITY_LOG_CREATE_ERROR: ', error);
-      throw AppErrors.activity.activityCreateFailed();
+      throw AppErrors.activity.activityCreateFailed().causedBy(error);
     }
   }
 
@@ -104,7 +103,7 @@ export class ActivityService {
       });
     } catch (error) {
       console.error('GET_ALL_ACTIVITY_ERROR:', error);
-      throw AppErrors.activity.activityListFailed();
+      throw AppErrors.activity.activityListFailed().causedBy(error);
     }
   }
 
@@ -167,7 +166,7 @@ export class ActivityService {
       });
     } catch (error) {
       console.error('GET_PROJECT_ACTIVITY_ERROR:', error);
-      throw AppErrors.activity.projectActivityListFailed();
+      throw AppErrors.activity.projectActivityListFailed().causedBy(error);
     }
   }
 }

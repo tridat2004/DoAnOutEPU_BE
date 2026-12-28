@@ -97,7 +97,7 @@ export class DashboardService {
         throw error;
       }
 
-      throw AppErrors.dashboard.dashboardLoadFailed();
+      throw AppErrors.dashboard.dashboardLoadFailed().causedBy(error);
     }
   }
 

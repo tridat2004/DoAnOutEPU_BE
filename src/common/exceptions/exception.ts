@@ -355,6 +355,11 @@ export const APP_ERROR_DEFINITIONS = {
       error: 'TASK_CREATION_FAILED',
       message: 'Unable to create the task',
     },
+    taskDescriptionChanged: {
+      statusCode: HttpStatus.CONFLICT,
+      error: 'TASK_DESCRIPTION_CHANGED',
+      message: 'Someone else changed this description while you were editing it',
+    },
     taskUpdateFailed: {
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
       error: 'TASK_UPDATE_FAILED',
@@ -797,6 +802,12 @@ export class AppException extends HttpException {
     this.code = definition.error;
     this.data = body.data;
   }
+
+  /** Keeps the original error for the server log. It is never sent to the client. */
+  causedBy(error: unknown) {
+    this.cause = error;
+    return this;
+  }
 }
 
 export const AppErrors = {
@@ -908,6 +919,8 @@ export const AppErrors = {
       new AppException(APP_ERROR_DEFINITIONS.task.parentTaskDifferentProject),
     invalidParentTask: () => new AppException(APP_ERROR_DEFINITIONS.task.invalidParentTask),
     taskCreationFailed: () => new AppException(APP_ERROR_DEFINITIONS.task.taskCreationFailed),
+    taskDescriptionChanged: () =>
+      new AppException(APP_ERROR_DEFINITIONS.task.taskDescriptionChanged),
     taskUpdateFailed: () => new AppException(APP_ERROR_DEFINITIONS.task.taskUpdateFailed),
     taskDeleteFailed: () => new AppException(APP_ERROR_DEFINITIONS.task.taskDeleteFailed),
     taskRestoreFailed: () => new AppException(APP_ERROR_DEFINITIONS.task.taskRestoreFailed),

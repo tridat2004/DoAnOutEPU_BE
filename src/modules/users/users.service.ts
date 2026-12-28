@@ -139,8 +139,8 @@ export class UsersService {
         })),
         meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
       });
-    } catch {
-      throw AppErrors.users.userLoadFailed();
+    } catch (error) {
+      throw AppErrors.users.userLoadFailed().causedBy(error);
     }
   }
 
@@ -213,7 +213,7 @@ export class UsersService {
       return await this.userRepository.save(user);
     } catch (error) {
       if (error instanceof AppException) throw error;
-      throw AppErrors.auth.accountUpdateFailed();
+      throw AppErrors.auth.accountUpdateFailed().causedBy(error);
     }
   }
 }

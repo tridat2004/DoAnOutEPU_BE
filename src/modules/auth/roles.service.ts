@@ -29,8 +29,8 @@ export class RolesService {
           name: role.name,
         })),
       });
-    } catch {
-      throw AppErrors.roles.roleLoadFailed();
+    } catch (error) {
+      throw AppErrors.roles.roleLoadFailed().causedBy(error);
     }
   }
 }

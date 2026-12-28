@@ -11,6 +11,14 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const req = ctx.getRequest<Request>();
     const res = ctx.getResponse<Response>();
 
+    if (exception instanceof HttpException && exception.getStatus() >= 500) {
+      const cause = exception.cause ?? exception;
+      this.logger.error(
+        `${exception.getStatus()} on ${req.method} ${req.path}: ${exception.message}`,
+        cause instanceof Error ? cause.stack : String(cause),
+      );
+    }
+
     if (exception instanceof AppException) {
       res.status(exception.getStatus()).json(fromAppException(exception));
       return;

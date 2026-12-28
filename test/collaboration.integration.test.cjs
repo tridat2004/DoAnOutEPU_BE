@@ -130,7 +130,7 @@ test('mentions, due reminders and password reset on disposable PostgreSQL', { sk
         Object.assign(process.env, { SMTP_HOST: 'smtp.example.test', SMTP_FROM: 'app@example.test', APP_WEB_URL: 'http://localhost:5173' });
         const redis = fakeRedis();
         const users = new UsersService(repo(User), repo(ProjectMember));
-        const auth = new AuthService(users, new JwtService({}), redis, repo(ProjectMember), {});
+        const auth = new AuthService(users, new JwtService({}), redis, repo(ProjectMember), {}, { disconnectUser() {} });
         const reset = new PasswordResetService(users, redis, auth);
         const tokenIn = (mail) => /reset-password#token=([a-f0-9]{64})/.exec(mail.text)[1];
         const invalid = (e) => e.getStatus() === 400 && e.getResponse().error === 'PASSWORD_RESET_INVALID';

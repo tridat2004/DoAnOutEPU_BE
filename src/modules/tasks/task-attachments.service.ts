@@ -96,7 +96,7 @@ export class TaskAttachmentsService {
       }
 
       console.error('TASK_ATTACHMENT_CREATE_ERROR:', error);
-      throw AppErrors.common.internalServerError('Unable to attach the files');
+      throw AppErrors.common.internalServerError('Unable to attach the files').causedBy(error);
     }
   }
 
@@ -170,7 +170,7 @@ export class TaskAttachmentsService {
       }
 
       console.error('TASK_ATTACHMENT_DELETE_ERROR:', error);
-      throw AppErrors.common.internalServerError('Unable to delete the attachment');
+      throw AppErrors.common.internalServerError('Unable to delete the attachment').causedBy(error);
     }
   }
 

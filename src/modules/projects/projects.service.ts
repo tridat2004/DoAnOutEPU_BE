@@ -178,7 +178,7 @@ export class ProjectsService {
         throw error;
       }
 
-      throw AppErrors.project.projectCreationFailed();
+      throw AppErrors.project.projectCreationFailed().causedBy(error);
     }
   }
 
@@ -506,8 +506,8 @@ export class ProjectsService {
           updatedBy: currentUser.id,
         },
       });
-    } catch {
-      throw AppErrors.project.projectUpdateFailed();
+    } catch (error) {
+      throw AppErrors.project.projectUpdateFailed().causedBy(error);
     }
   }
 
@@ -557,7 +557,7 @@ export class ProjectsService {
       });
     } catch (error) {
       if (error instanceof AppException) throw error;
-      throw AppErrors.project.projectDeleteFailed();
+      throw AppErrors.project.projectDeleteFailed().causedBy(error);
     }
   }
 
@@ -613,7 +613,7 @@ export class ProjectsService {
       });
     } catch (error) {
       if (error instanceof AppException) throw error;
-      throw AppErrors.project.projectRestoreFailed();
+      throw AppErrors.project.projectRestoreFailed().causedBy(error);
     }
   }
 
@@ -685,7 +685,7 @@ export class ProjectsService {
       });
     } catch (error) {
       if (error instanceof AppException) throw error;
-      throw AppErrors.project.projectListLoadFailed();
+      throw AppErrors.project.projectListLoadFailed().causedBy(error);
     }
   }
 
@@ -741,7 +741,7 @@ export class ProjectsService {
       });
     } catch (error) {
       if (error instanceof AppException) throw error;
-      throw AppErrors.project.projectUpdateFailed();
+      throw AppErrors.project.projectUpdateFailed().causedBy(error);
     }
   }
 
@@ -794,7 +794,7 @@ export class ProjectsService {
       });
     } catch (error) {
       if (error instanceof AppException) throw error;
-      throw AppErrors.project.memberDeletionFailed();
+      throw AppErrors.project.memberDeletionFailed().causedBy(error);
     }
   }
 

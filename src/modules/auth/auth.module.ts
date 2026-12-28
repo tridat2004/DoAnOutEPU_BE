@@ -10,6 +10,7 @@ import { RolesController } from './roles.controller';
 import { RolesService } from './roles.service';
 
 import { UsersModule } from '../users/users.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { ProjectsModule } from '../projects/projects.module';
 import { AiRateLimitGuard, IpRateLimitGuard } from '../../common/guards/rate-limit.guard';
 import { RedisService } from '../../shared/redis/redis.service';
@@ -27,6 +28,7 @@ import { ProjectMember } from '../projects/entities/project-member.entity';
   imports: [
     UsersModule,
     ProjectsModule,
+    NotificationsModule,
     JwtModule.register({}),
     TypeOrmModule.forFeature([Role, Permission, RolePermission, ProjectMember]),
   ],

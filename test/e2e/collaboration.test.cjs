@@ -247,5 +247,9 @@ test('realtime: notifications and board changes arrive at once, only for those a
     await ok(t.as.member.delete(`/notifications/${id}`));
     await until(() => got('notification:deleted').length, 'notification:deleted');
     assert.ok(JSON.stringify(got('notification:deleted')[0].data).includes(id), 'the event says which notification was deleted');
+    await until(() => stranger.seen.some((x) => x.event === 'notification:connected'), 'the stranger to be connected');
+    await ok(t.as.sysadmin.patch(`/admin/users/${outsider.me.id}/status`, { isActive: false }));
+    await until(() => !stranger.connected, 'the suspended account to be disconnected');
+    assert.equal(member.connected, true);
   } finally { for (const s of sockets) s.disconnect(); }
 });

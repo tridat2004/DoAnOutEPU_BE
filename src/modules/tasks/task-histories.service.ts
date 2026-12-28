@@ -34,8 +34,8 @@ export class TaskHistoriesService {
       });
 
       return await repository.save(history);
-    } catch {
-      throw AppErrors.task.historyCreationFailed();
+    } catch (error) {
+      throw AppErrors.task.historyCreationFailed().causedBy(error);
     }
   }
 
@@ -66,8 +66,8 @@ export class TaskHistoriesService {
       );
 
       await repository.save(histories);
-    } catch {
-      throw AppErrors.task.historyCreationFailed();
+    } catch (error) {
+      throw AppErrors.task.historyCreationFailed().causedBy(error);
     }
   }
 
