@@ -1,5 +1,7 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
+import { MAIL_LOGO_PNG } from './mail-logo';
+import { MAIL_LOGO_CID, MailContent, renderMailHtml, renderMailText } from './mail-template';
 
 export const isMailConfigured = () =>
   Boolean(process.env.SMTP_HOST && process.env.SMTP_FROM && process.env.APP_WEB_URL);
@@ -21,7 +23,8 @@ export function webLink(path: string, token: string) {
   return link.toString();
 }
 
-export async function sendMail(to: string, subject: string, text: string) {
+export async function sendMail(to: string, subject: string, content: MailContent) {
+  const from = process.env.SMTP_FROM ?? '';
   const transport = nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port: Number(process.env.SMTP_PORT || 587),
@@ -34,7 +37,22 @@ export async function sendMail(to: string, subject: string, text: string) {
     socketTimeout: 20000,
   });
   try {
-    const result = await transport.sendMail({ from: process.env.SMTP_FROM, to, subject, text });
+    const result = await transport.sendMail({
+      // SMTP_FROM may carry its own name: Team <no-reply@example.com>
+      from: from.includes('<') ? from : { name: 'TaskPilot', address: from },
+      to,
+      subject,
+      text: renderMailText(content),
+      html: renderMailHtml(content),
+      attachments: [
+        {
+          filename: 'taskpilot.png',
+          content: MAIL_LOGO_PNG,
+          cid: MAIL_LOGO_CID,
+          contentDisposition: 'inline',
+        },
+      ],
+    });
     if (!result.accepted?.length) throw new Error('Recipient rejected');
   } finally {
     transport.close();

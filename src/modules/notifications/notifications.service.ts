@@ -438,11 +438,13 @@ export class NotificationsService {
     try {
       assertMailConfigured('Email notifications');
       const link = (path: string) => new URL(path, process.env.APP_WEB_URL).toString();
-      await sendMail(
-        user.email,
-        title,
-        `${message}.\n${relatedUrl ? `\nOpen it: ${link(relatedUrl)}\n` : ''}\nYou turned on emails for this kind of notification. Change this in your profile: ${link('/hub/profile-display')}`,
-      );
+      await sendMail(user.email, title, {
+        heading: title,
+        body: [`${message}.`],
+        button: relatedUrl ? { label: 'Open in TaskPilot', url: link(relatedUrl) } : undefined,
+        note: 'You get this email because you turned it on for this kind of notification.',
+        footerLink: { label: 'Change notification settings', url: link('/hub/profile-display') },
+      });
     } catch (error) {
       this.logger.warn(`Notification email failed: ${String(error)}`);
     }

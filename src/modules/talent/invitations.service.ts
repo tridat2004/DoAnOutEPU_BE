@@ -65,7 +65,10 @@ export class InvitationsService {
       ],
     );
     try {
-      await this.mail.send(email, project.name, token);
+      await this.mail.send(email, project.name, token, {
+        inviter: actor.fullName,
+        role: role.name,
+      });
     } catch (error) {
       await this.db.query(
         "UPDATE project_invitations SET revoked_at=now(),delivery_status='failed' WHERE id=$1",

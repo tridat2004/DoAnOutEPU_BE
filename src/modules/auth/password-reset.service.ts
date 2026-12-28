@@ -55,11 +55,12 @@ export class PasswordResetService {
       tokenKey(sha256(token)),
       LINK_MINUTES * 60,
     );
-    await sendMail(
-      user.email,
-      'Reset your password',
-      `Someone asked to reset the password of your account.\n\nChoose a new password:\n${webLink('/reset-password', token)}\n\nThis link works once and expires in ${LINK_MINUTES} minutes. If you did not ask for it, ignore this email; your password stays the same.`,
-    );
+    await sendMail(user.email, 'Reset your password', {
+      heading: 'Reset your password',
+      body: [`Hi ${user.fullName}, someone asked to reset the password of your TaskPilot account.`],
+      button: { label: 'Choose a new password', url: webLink('/reset-password', token) },
+      note: `This link works once and expires in ${LINK_MINUTES} minutes. If you did not ask for it, ignore this email; your password stays the same.`,
+    });
   }
 
   async reset({ token, newPassword }: ResetPasswordDto) {
