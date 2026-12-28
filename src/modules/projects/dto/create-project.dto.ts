@@ -1,12 +1,5 @@
 import { IsDateOnly, Trim } from '../../../common/validation/decorators';
-import {
-  IsEnum,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  Matches,
-  MaxLength,
-} from 'class-validator';
+import { IsEnum, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { ProjectStatus } from '../constants/project-status.constant';
 
 export class CreateProjectDto {

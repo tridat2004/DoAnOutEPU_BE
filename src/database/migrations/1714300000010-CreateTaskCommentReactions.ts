@@ -1,8 +1,6 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class CreateTaskCommentReactions1714300000001
-  implements MigrationInterface
-{
+export class CreateTaskCommentReactions1714300000001 implements MigrationInterface {
   name = 'CreateTaskCommentReactions1714300000001';
 
   public async up(queryRunner: QueryRunner): Promise<void> {

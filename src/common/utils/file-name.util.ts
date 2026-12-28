@@ -1,22 +1,21 @@
-
-const MOJIBAKE_PATTERN = /(Ã|Â|Ä|Æ|áº|á»)/
+const MOJIBAKE_PATTERN = /(Ã|Â|Ä|Æ|áº|á»)/;
 
 export function normalizeUploadedFileName(fileName: string) {
-  const safeName = fileName?.trim() || 'file'
+  const safeName = fileName?.trim() || 'file';
 
   if (!MOJIBAKE_PATTERN.test(safeName)) {
-    return safeName
+    return safeName;
   }
 
   try {
-    const decodedName = Buffer.from(safeName, 'latin1').toString('utf8')
+    const decodedName = Buffer.from(safeName, 'latin1').toString('utf8');
 
     if (decodedName.includes('�')) {
-      return safeName
+      return safeName;
     }
 
-    return decodedName
+    return decodedName;
   } catch {
-    return safeName
+    return safeName;
   }
 }

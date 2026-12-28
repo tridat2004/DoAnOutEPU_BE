@@ -1,12 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Post,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { RequireProjectPermissions } from '../auth/decorators/project-permissions.decorator';
@@ -18,9 +10,7 @@ import { UpdateProjectMemberRoleDto } from './dto/update-project-member-role.dto
 
 @Controller('projects/:projectId/members')
 export class ProjectMembersController {
-  constructor(
-    private readonly projectMembersService: ProjectMembersService,
-  ) {}
+  constructor(private readonly projectMembersService: ProjectMembersService) {}
 
   @RequireProjectPermissions('project.view')
   @Get()
@@ -46,12 +36,7 @@ export class ProjectMembersController {
     @Body() dto: UpdateProjectMemberRoleDto,
     @CurrentUser() currentUser: AuthenticatedUser,
   ) {
-    return this.projectMembersService.updateMemberRole(
-      projectId,
-      memberId,
-      dto,
-      currentUser,
-    );
+    return this.projectMembersService.updateMemberRole(projectId, memberId, dto, currentUser);
   }
 
   @RequireProjectPermissions('project.manage_members')
@@ -61,10 +46,6 @@ export class ProjectMembersController {
     @Param('memberId') memberId: string,
     @CurrentUser() currentUser: AuthenticatedUser,
   ) {
-    return this.projectMembersService.removeMember(
-      projectId,
-      memberId,
-      currentUser,
-    );
+    return this.projectMembersService.removeMember(projectId, memberId, currentUser);
   }
 }

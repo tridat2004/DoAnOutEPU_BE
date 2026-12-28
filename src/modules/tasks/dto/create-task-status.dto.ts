@@ -1,13 +1,5 @@
 import { Trim } from '../../../common/validation/decorators';
-import {
-  IsInt,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  Matches,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsInt, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, Min } from 'class-validator';
 
 export class CreateTaskStatusDto {
   @IsString({ message: 'code must be text' })

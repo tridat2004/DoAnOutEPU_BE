@@ -34,7 +34,7 @@ type UploadedCommentFile = {
 
 @Controller('projects/:projectId/tasks/:taskId/comments')
 export class TaskCommentsController {
-  constructor(private readonly taskCommentsService: TaskCommentsService) { }
+  constructor(private readonly taskCommentsService: TaskCommentsService) {}
 
   @RequireProjectPermissions('task.view')
   @Get()
@@ -75,13 +75,7 @@ export class TaskCommentsController {
     @CurrentUser() currentUser: AuthenticatedUser,
     @UploadedFiles() files: UploadedCommentFile[] = [],
   ) {
-    return this.taskCommentsService.createComment(
-      projectId,
-      taskId,
-      dto,
-      currentUser,
-      files,
-    );
+    return this.taskCommentsService.createComment(projectId, taskId, dto, currentUser, files);
   }
 
   @RequireProjectPermissions('task.comment')
@@ -104,12 +98,7 @@ export class TaskCommentsController {
     @Param('commentId', new ParseUUIDPipe()) commentId: string,
     @CurrentUser() currentUser: AuthenticatedUser,
   ) {
-    return this.taskCommentsService.deleteComment(
-      projectId,
-      taskId,
-      commentId,
-      currentUser,
-    );
+    return this.taskCommentsService.deleteComment(projectId, taskId, commentId, currentUser);
   }
 
   @RequireProjectPermissions('task.comment')
@@ -121,13 +110,7 @@ export class TaskCommentsController {
     @Body() dto: ToggleTaskCommentReactionDto,
     @CurrentUser() currentUser: AuthenticatedUser,
   ) {
-    return this.taskCommentsService.addReaction(
-      projectId,
-      taskId,
-      commentId,
-      dto,
-      currentUser,
-    );
+    return this.taskCommentsService.addReaction(projectId, taskId, commentId, dto, currentUser);
   }
 
   @RequireProjectPermissions('task.comment')

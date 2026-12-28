@@ -35,10 +35,7 @@ export class DashboardService {
     private readonly aiAssignmentLogRepository: Repository<AiAssignmentLog>,
   ) {}
 
-  async getProjectDashboard(
-    projectId: string,
-    _currentUser: AuthenticatedUser,
-  ) {
+  async getProjectDashboard(projectId: string, _currentUser: AuthenticatedUser) {
     const project = await this.projectRepository.findOne({
       where: { id: projectId },
       relations: {
@@ -171,9 +168,7 @@ export class DashboardService {
         taskCount: string;
       }>();
 
-    const countMap = new Map(
-      rawCounts.map((row) => [row.priorityId, Number(row.taskCount)]),
-    );
+    const countMap = new Map(rawCounts.map((row) => [row.priorityId, Number(row.taskCount)]));
 
     return priorities.map((priority) => ({
       id: priority.id,
@@ -202,14 +197,8 @@ export class DashboardService {
       .createQueryBuilder('task')
       .leftJoin('task.status', 'status')
       .select('task.assignee_user_id', 'userId')
-      .addSelect(
-        `SUM(CASE WHEN status.is_done THEN 1 ELSE 0 END)`,
-        'doneCount',
-      )
-      .addSelect(
-        `SUM(CASE WHEN NOT status.is_done THEN 1 ELSE 0 END)`,
-        'openCount',
-      )
+      .addSelect(`SUM(CASE WHEN status.is_done THEN 1 ELSE 0 END)`, 'doneCount')
+      .addSelect(`SUM(CASE WHEN NOT status.is_done THEN 1 ELSE 0 END)`, 'openCount')
       .addSelect('COUNT(task.id)', 'totalAssignedCount')
       .where('task.project_id = :projectId', { projectId })
       .andWhere('task.assignee_user_id IS NOT NULL')
@@ -271,9 +260,7 @@ export class DashboardService {
     const startOfToday = this.startOfDay(today);
     const endOfToday = this.endOfDay(today);
 
-    const endOfWeek = this.endOfDay(
-      new Date(startOfToday.getTime() + 6 * 24 * 60 * 60 * 1000),
-    );
+    const endOfWeek = this.endOfDay(new Date(startOfToday.getTime() + 6 * 24 * 60 * 60 * 1000));
 
     const baseQuery = this.taskRepository
       .createQueryBuilder('task')
@@ -283,10 +270,7 @@ export class DashboardService {
       .andWhere('status.is_done = false');
 
     const [overdueTasks, dueToday, dueThisWeek] = await Promise.all([
-      baseQuery
-        .clone()
-        .andWhere('task.due_date < :today', { today: startOfToday })
-        .getCount(),
+      baseQuery.clone().andWhere('task.due_date < :today', { today: startOfToday }).getCount(),
 
       baseQuery
         .clone()

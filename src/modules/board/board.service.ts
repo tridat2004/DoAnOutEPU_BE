@@ -412,7 +412,9 @@ export class BoardService {
       dto.columnIds.length !== columns.length ||
       dto.columnIds.some((id) => !existingIds.has(id))
     ) {
-      throw AppErrors.common.validationMessages(['columnIds must include every column of the board']);
+      throw AppErrors.common.validationMessages([
+        'columnIds must include every column of the board',
+      ]);
     }
 
     const byId = new Map(columns.map((column) => [column.id, column]));

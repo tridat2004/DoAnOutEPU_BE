@@ -2,8 +2,27 @@ import { EntityManager } from 'typeorm';
 import { CandidateSnapshot } from './recommendation.contract';
 
 /** All counts and matches come from the same database snapshot. No external model calls. */
-export async function rankCatalogCandidates(tx: EntityManager, projectId: string, taskId: string): Promise<CandidateSnapshot[]> {
-  const rows: {id:string;full_name:string;role:string;skills:{skillName:string;levelScore:number}[];open:number;overdue:number;matched:number;required:number;hours:number;final_score:string;skill_score:string;workload_score:string;overdue_score:string}[] = await tx.query(`
+export async function rankCatalogCandidates(
+  tx: EntityManager,
+  projectId: string,
+  taskId: string,
+): Promise<CandidateSnapshot[]> {
+  const rows: {
+    id: string;
+    full_name: string;
+    role: string;
+    skills: { skillName: string; levelScore: number }[];
+    open: number;
+    overdue: number;
+    matched: number;
+    required: number;
+    hours: number;
+    final_score: string;
+    skill_score: string;
+    workload_score: string;
+    overdue_score: string;
+  }[] = await tx.query(
+    `
     WITH eligible AS (
       SELECT u.id, u.full_name, r.name AS role, COALESCE(up.availability_hours,40) AS hours
       FROM project_members pm JOIN users u ON u.id=pm.user_id JOIN roles r ON r.id=pm.role_id
@@ -39,16 +58,33 @@ export async function rankCatalogCandidates(tx: EntityManager, projectId: string
       COALESCE((SELECT jsonb_agg(jsonb_build_object('skillName',s.name,'levelScore',l.score) ORDER BY s.name)
         FROM levels l JOIN skills s ON s.id=l.catalog_id WHERE l.user_id=c.id),'[]'::jsonb) AS skills
     FROM components c ORDER BY final_score DESC,c.skill_score DESC,c.id
-  `,[projectId,taskId]);
+  `,
+    [projectId, taskId],
+  );
   return rows.map((r) => ({
-    userId:r.id,fullName:r.full_name,role:r.role,skills:r.skills,openTasksCount:r.open,
-    overdueTasksCount:r.overdue,matchedSkillCount:r.matched,requiredSkillCount:r.required,
-    availabilityHours:r.hours,finalScore:Number(r.final_score),
-    scoreBreakdownJson:{skillMatch:round(r.skill_score),workloadScore:round(r.workload_score),overdueScore:round(r.overdue_score)},
-    missingEvidence:[...(r.matched===0?['matchingSkills']:[]),...(r.hours===0?['availability']:[])],
-    reasonText: r.matched===0
-      ? `No matching skill evidence recorded for ${r.required} required skills. This does not mean the person lacks the ability. ${r.open} open tasks; ${r.overdue} overdue.`
-      : `Matches ${r.matched}/${r.required} required skills; proficiency fit ${Math.round(Number(r.skill_score)*100)}%. ${r.open} other open tasks; ${r.overdue} overdue; ${r.hours} available hours/week. Workload uses task counts as an estimate.`,
+    userId: r.id,
+    fullName: r.full_name,
+    role: r.role,
+    skills: r.skills,
+    openTasksCount: r.open,
+    overdueTasksCount: r.overdue,
+    matchedSkillCount: r.matched,
+    requiredSkillCount: r.required,
+    availabilityHours: r.hours,
+    finalScore: Number(r.final_score),
+    scoreBreakdownJson: {
+      skillMatch: round(r.skill_score),
+      workloadScore: round(r.workload_score),
+      overdueScore: round(r.overdue_score),
+    },
+    missingEvidence: [
+      ...(r.matched === 0 ? ['matchingSkills'] : []),
+      ...(r.hours === 0 ? ['availability'] : []),
+    ],
+    reasonText:
+      r.matched === 0
+        ? `No matching skill evidence recorded for ${r.required} required skills. This does not mean the person lacks the ability. ${r.open} open tasks; ${r.overdue} overdue.`
+        : `Matches ${r.matched}/${r.required} required skills; proficiency fit ${Math.round(Number(r.skill_score) * 100)}%. ${r.open} other open tasks; ${r.overdue} overdue; ${r.hours} available hours/week. Workload uses task counts as an estimate.`,
   }));
 }
-const round=(value:unknown)=>Math.round(Number(value)*10000)/10000;
+const round = (value: unknown) => Math.round(Number(value) * 10000) / 10000;

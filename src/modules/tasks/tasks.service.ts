@@ -198,7 +198,8 @@ export class TasksService {
           position: Number(positionResult?.maxPosition ?? -1) + 1,
         });
 
-        if (assignee && !status.isDone) await this.capacity.check(assignee.id, task, undefined, dto.allowOverload, manager);
+        if (assignee && !status.isDone)
+          await this.capacity.check(assignee.id, task, undefined, dto.allowOverload, manager);
         const saved = await manager.save(Task, task);
 
         await this.activityService.log(
@@ -565,7 +566,9 @@ export class TasksService {
       dto.assigneeUserId === undefined &&
       dto.parentTaskId === undefined &&
       dto.dueDate === undefined &&
-      dto.estimatedHours === undefined && dto.startDate === undefined && dto.remainingHours === undefined
+      dto.estimatedHours === undefined &&
+      dto.startDate === undefined &&
+      dto.remainingHours === undefined
     ) {
       throw AppErrors.task.taskUpdatePayloadEmpty();
     }
@@ -735,7 +738,11 @@ export class TasksService {
 
     for (const field of ['startDate', 'remainingHours'] as const) {
       if (dto[field] !== undefined && dto[field] !== task[field]) {
-        changes.push({fieldName:field,oldValue:task[field]==null?null:String(task[field]),newValue:dto[field]==null?null:String(dto[field])});
+        changes.push({
+          fieldName: field,
+          oldValue: task[field] == null ? null : String(task[field]),
+          newValue: dto[field] == null ? null : String(dto[field]),
+        });
         if (field === 'startDate') task.startDate = dto.startDate ?? null;
         else task.remainingHours = dto.remainingHours ?? null;
       }
@@ -746,10 +753,25 @@ export class TasksService {
     }
     try {
       const updatedTask = await this.dataSource.transaction(async (manager) => {
-        const current = await manager.getRepository(Task).findOne({where:{id:task.id},lock:{mode:'pessimistic_write'}});
-        if (!current || current.updatedAt.getTime() !== task.updatedAt.getTime()) throw new AppException({statusCode:409,error:'TASK_CHANGED',message:'Task changed. Refresh before saving.'});
-        if (task.assignee && !task.status.isDone && changes.some(c=>['assignee','startDate','dueDate','estimatedHours','remainingHours'].includes(c.fieldName)))
-          await this.capacity.check(task.assignee.id,task,task.id,dto.allowOverload,manager);
+        const current = await manager
+          .getRepository(Task)
+          .findOne({ where: { id: task.id }, lock: { mode: 'pessimistic_write' } });
+        if (!current || current.updatedAt.getTime() !== task.updatedAt.getTime())
+          throw new AppException({
+            statusCode: 409,
+            error: 'TASK_CHANGED',
+            message: 'Task changed. Refresh before saving.',
+          });
+        if (
+          task.assignee &&
+          !task.status.isDone &&
+          changes.some((c) =>
+            ['assignee', 'startDate', 'dueDate', 'estimatedHours', 'remainingHours'].includes(
+              c.fieldName,
+            ),
+          )
+        )
+          await this.capacity.check(task.assignee.id, task, task.id, dto.allowOverload, manager);
         const savedTask = await manager.save(Task, task);
 
         if (changes.length > 0) {

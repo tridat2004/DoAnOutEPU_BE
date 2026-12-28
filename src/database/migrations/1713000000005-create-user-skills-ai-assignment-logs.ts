@@ -1,14 +1,6 @@
-import {
-  MigrationInterface,
-  QueryRunner,
-  Table,
-  TableForeignKey,
-  TableIndex,
-} from 'typeorm';
+import { MigrationInterface, QueryRunner, Table, TableForeignKey, TableIndex } from 'typeorm';
 
-export class CreateUserSkillsAiAssignmentLogs1713000000005
-  implements MigrationInterface
-{
+export class CreateUserSkillsAiAssignmentLogs1713000000005 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.createTable(
       new Table({
@@ -161,19 +153,13 @@ export class CreateUserSkillsAiAssignmentLogs1713000000005
   public async down(queryRunner: QueryRunner): Promise<void> {
     const aiLogsTable = await queryRunner.getTable('ai_assignment_logs');
     if (aiLogsTable) {
-      await queryRunner.dropForeignKeys(
-        'ai_assignment_logs',
-        aiLogsTable.foreignKeys,
-      );
+      await queryRunner.dropForeignKeys('ai_assignment_logs', aiLogsTable.foreignKeys);
       await queryRunner.dropIndices('ai_assignment_logs', aiLogsTable.indices);
     }
 
     const userSkillsTable = await queryRunner.getTable('user_skills');
     if (userSkillsTable) {
-      await queryRunner.dropForeignKeys(
-        'user_skills',
-        userSkillsTable.foreignKeys,
-      );
+      await queryRunner.dropForeignKeys('user_skills', userSkillsTable.foreignKeys);
       await queryRunner.dropIndices('user_skills', userSkillsTable.indices);
     }
 

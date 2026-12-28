@@ -10,7 +10,8 @@ export class ChangePasswordDto {
   // bcrypt ignores everything after 72 bytes.
   @MaxLength(72, { message: 'Password must be at most 72 characters' })
   @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/, {
-    message: 'Password must include an uppercase letter, a lowercase letter, a number and a special character',
+    message:
+      'Password must include an uppercase letter, a lowercase letter, a number and a special character',
   })
   newPassword: string;
 }

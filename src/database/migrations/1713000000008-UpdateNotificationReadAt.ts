@@ -1,8 +1,6 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class UpdateNotificationsReadAt1740000000001
-  implements MigrationInterface
-{
+export class UpdateNotificationsReadAt1740000000001 implements MigrationInterface {
   name = 'UpdateNotificationsReadAt1740000000001';
 
   public async up(queryRunner: QueryRunner): Promise<void> {

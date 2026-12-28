@@ -1,10 +1,4 @@
-export function successResponse<T>({
-  message,
-  data,
-}: {
-  message: string;
-  data: T;
-}) {
+export function successResponse<T>({ message, data }: { message: string; data: T }) {
   return {
     status_code: 200,
     message,

@@ -9,7 +9,9 @@ export class AddRecommendationSnapshots1795300000000 implements MigrationInterfa
       ADD COLUMN requested_by_user_id uuid,
       ADD COLUMN applied_user_id uuid,
       ADD COLUMN applied_task_updated_at timestamp`);
-    await q.query('CREATE INDEX idx_ai_recommendation_latest ON ai_assignment_logs(task_id, created_at DESC)');
+    await q.query(
+      'CREATE INDEX idx_ai_recommendation_latest ON ai_assignment_logs(task_id, created_at DESC)',
+    );
   }
   async down(q: QueryRunner): Promise<void> {
     await q.query('DROP INDEX idx_ai_recommendation_latest');

@@ -1,13 +1,6 @@
 import { Trim } from '../../../common/validation/decorators';
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsEmail,
-  IsNotEmpty,
-  IsString,
-  Matches,
-  MaxLength,
-  MinLength,
-} from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class RegisterDto {
   @ApiProperty({
@@ -46,7 +39,8 @@ export class RegisterDto {
   userName: string;
 
   @ApiProperty({
-    description: 'Password with an uppercase letter, a lowercase letter, a number and a special character.',
+    description:
+      'Password with an uppercase letter, a lowercase letter, a number and a special character.',
     example: 'Secret123!',
     minLength: 8,
     writeOnly: true,
@@ -57,7 +51,8 @@ export class RegisterDto {
   // bcrypt ignores everything after 72 bytes.
   @MaxLength(72, { message: 'Password must be at most 72 characters' })
   @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/, {
-    message: 'Password must include an uppercase letter, a lowercase letter, a number and a special character',
+    message:
+      'Password must include an uppercase letter, a lowercase letter, a number and a special character',
   })
   password: string;
 }

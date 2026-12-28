@@ -141,10 +141,10 @@ export class SkillCatalogStatusAndSeed1796200000000 implements MigrationInterfac
       CREATE INDEX idx_skills_status ON skills(status) WHERE status = 'pending';
     `);
     for (const [name, category, aliases] of SEED) {
-      await q.query(
-        'INSERT INTO skills(name, category) VALUES ($1, $2) ON CONFLICT DO NOTHING',
-        [name, category],
-      );
+      await q.query('INSERT INTO skills(name, category) VALUES ($1, $2) ON CONFLICT DO NOTHING', [
+        name,
+        category,
+      ]);
       const [skill] = await q.query('SELECT id FROM skills WHERE lower(name) = lower($1)', [name]);
       for (const alias of new Set([name.toLowerCase(), ...aliases])) {
         await q.query(

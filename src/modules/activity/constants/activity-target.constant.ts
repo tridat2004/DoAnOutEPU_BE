@@ -7,5 +7,4 @@ export const ActivityTargetType = {
   COMMENT: 'comment',
 } as const;
 
-export type ActivityTargetTypeValue =
-  (typeof ActivityTargetType)[keyof typeof ActivityTargetType];
+export type ActivityTargetTypeValue = (typeof ActivityTargetType)[keyof typeof ActivityTargetType];

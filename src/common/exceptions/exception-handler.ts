@@ -31,7 +31,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     }
 
     const details =
-      exception instanceof Error ? exception.stack ?? exception.message : String(exception);
+      exception instanceof Error ? (exception.stack ?? exception.message) : String(exception);
 
     this.logger.error(`Unhandled error on ${req.method} ${req.url}`, details);
 

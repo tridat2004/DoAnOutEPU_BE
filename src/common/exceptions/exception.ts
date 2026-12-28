@@ -25,10 +25,10 @@ export interface ValidationIssue {
 type HttpExceptionResponseBody =
   | string
   | {
-    message?: string | string[];
-    error?: string;
-    data?: unknown;
-  };
+      message?: string | string[];
+      error?: string;
+      data?: unknown;
+    };
 
 export const APP_ERROR_DEFINITIONS = {
   common: {
@@ -678,13 +678,41 @@ export const APP_ERROR_DEFINITIONS = {
     },
   },
   sprintAgent: {
-    notConfigured: { statusCode: HttpStatus.SERVICE_UNAVAILABLE, error: 'SPRINT_AGENT_NOT_CONFIGURED', message: 'The AI planning agent is not configured.' },
-    unavailable: { statusCode: HttpStatus.SERVICE_UNAVAILABLE, error: 'SPRINT_AGENT_UNAVAILABLE', message: 'The AI planning agent is unavailable. Try again later.' },
-    busy: { statusCode: HttpStatus.TOO_MANY_REQUESTS, error: 'SPRINT_AGENT_BUSY', message: 'The AI planning agent is busy. Try again in a minute.' },
-    timeout: { statusCode: HttpStatus.GATEWAY_TIMEOUT, error: 'SPRINT_AGENT_TIMEOUT', message: 'The AI planning agent took too long. Try fewer tasks.' },
-    invalidResult: { statusCode: HttpStatus.BAD_GATEWAY, error: 'SPRINT_AGENT_INVALID_RESULT', message: 'The AI planning agent returned an unusable plan. Try again.' },
-    noTasks: { statusCode: HttpStatus.BAD_REQUEST, error: 'SPRINT_AGENT_NO_TASKS', message: 'Choose at least one open task in this project.' },
-    noMembers: { statusCode: HttpStatus.BAD_REQUEST, error: 'SPRINT_AGENT_NO_MEMBERS', message: 'This project has no active members who can take tasks.' },
+    notConfigured: {
+      statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+      error: 'SPRINT_AGENT_NOT_CONFIGURED',
+      message: 'The AI planning agent is not configured.',
+    },
+    unavailable: {
+      statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+      error: 'SPRINT_AGENT_UNAVAILABLE',
+      message: 'The AI planning agent is unavailable. Try again later.',
+    },
+    busy: {
+      statusCode: HttpStatus.TOO_MANY_REQUESTS,
+      error: 'SPRINT_AGENT_BUSY',
+      message: 'The AI planning agent is busy. Try again in a minute.',
+    },
+    timeout: {
+      statusCode: HttpStatus.GATEWAY_TIMEOUT,
+      error: 'SPRINT_AGENT_TIMEOUT',
+      message: 'The AI planning agent took too long. Try fewer tasks.',
+    },
+    invalidResult: {
+      statusCode: HttpStatus.BAD_GATEWAY,
+      error: 'SPRINT_AGENT_INVALID_RESULT',
+      message: 'The AI planning agent returned an unusable plan. Try again.',
+    },
+    noTasks: {
+      statusCode: HttpStatus.BAD_REQUEST,
+      error: 'SPRINT_AGENT_NO_TASKS',
+      message: 'Choose at least one open task in this project.',
+    },
+    noMembers: {
+      statusCode: HttpStatus.BAD_REQUEST,
+      error: 'SPRINT_AGENT_NO_MEMBERS',
+      message: 'This project has no active members who can take tasks.',
+    },
   },
   label: {
     notFound: {
@@ -832,8 +860,7 @@ export const AppErrors = {
   },
   auth: {
     invalidCredentials: () => new AppException(APP_ERROR_DEFINITIONS.auth.invalidCredentials),
-    tooManyLoginAttempts: () =>
-      new AppException(APP_ERROR_DEFINITIONS.auth.tooManyLoginAttempts),
+    tooManyLoginAttempts: () => new AppException(APP_ERROR_DEFINITIONS.auth.tooManyLoginAttempts),
     accountDisabled: () => new AppException(APP_ERROR_DEFINITIONS.auth.accountDisabled),
     accessTokenMissing: () => new AppException(APP_ERROR_DEFINITIONS.auth.accessTokenMissing),
     invalidAccessToken: () => new AppException(APP_ERROR_DEFINITIONS.auth.invalidAccessToken),
@@ -842,18 +869,15 @@ export const AppErrors = {
       new AppException(APP_ERROR_DEFINITIONS.auth.refreshSecretNotConfigured),
     invalidRefreshToken: () => new AppException(APP_ERROR_DEFINITIONS.auth.invalidRefreshToken),
     invalidTokenType: () => new AppException(APP_ERROR_DEFINITIONS.auth.invalidTokenType),
-    invalidRefreshPayload: () =>
-      new AppException(APP_ERROR_DEFINITIONS.auth.invalidRefreshPayload),
+    invalidRefreshPayload: () => new AppException(APP_ERROR_DEFINITIONS.auth.invalidRefreshPayload),
     userNotFound: () => new AppException(APP_ERROR_DEFINITIONS.auth.userNotFound),
     refreshSessionNotFound: () =>
       new AppException(APP_ERROR_DEFINITIONS.auth.refreshSessionNotFound),
-    invalidRefreshSession: () =>
-      new AppException(APP_ERROR_DEFINITIONS.auth.invalidRefreshSession),
+    invalidRefreshSession: () => new AppException(APP_ERROR_DEFINITIONS.auth.invalidRefreshSession),
     refreshTokenMismatch: () => new AppException(APP_ERROR_DEFINITIONS.auth.refreshTokenMismatch),
     loginSessionCreationFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.auth.loginSessionCreationFailed),
-    usernameAlreadyExists: () =>
-      new AppException(APP_ERROR_DEFINITIONS.auth.usernameAlreadyExists),
+    usernameAlreadyExists: () => new AppException(APP_ERROR_DEFINITIONS.auth.usernameAlreadyExists),
     emailAlreadyExists: () => new AppException(APP_ERROR_DEFINITIONS.auth.emailAlreadyExists),
     currentPasswordIncorrect: () =>
       new AppException(APP_ERROR_DEFINITIONS.auth.currentPasswordIncorrect),
@@ -873,28 +897,21 @@ export const AppErrors = {
 
     projectKeyAlreadyExists: () =>
       new AppException(APP_ERROR_DEFINITIONS.project.projectKeyAlreadyExists),
-    projectNotFound: () =>
-      new AppException(APP_ERROR_DEFINITIONS.project.projectNotFound),
-    adminRoleNotSeeded: () =>
-      new AppException(APP_ERROR_DEFINITIONS.project.adminRoleNotSeeded),
+    projectNotFound: () => new AppException(APP_ERROR_DEFINITIONS.project.projectNotFound),
+    adminRoleNotSeeded: () => new AppException(APP_ERROR_DEFINITIONS.project.adminRoleNotSeeded),
     projectCreationFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.project.projectCreationFailed),
-    projectUpdateFailed: () =>
-      new AppException(APP_ERROR_DEFINITIONS.project.projectUpdateFailed),
-    projectDeleteFailed: () =>
-      new AppException(APP_ERROR_DEFINITIONS.project.projectDeleteFailed),
+    projectUpdateFailed: () => new AppException(APP_ERROR_DEFINITIONS.project.projectUpdateFailed),
+    projectDeleteFailed: () => new AppException(APP_ERROR_DEFINITIONS.project.projectDeleteFailed),
     projectRestoreFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.project.projectRestoreFailed),
     projectListLoadFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.project.projectListLoadFailed),
     projectUpdatePayloadEmpty: () =>
       new AppException(APP_ERROR_DEFINITIONS.project.projectUpdatePayloadEmpty),
-    memberAlreadyExists: () =>
-      new AppException(APP_ERROR_DEFINITIONS.project.memberAlreadyExists),
-    memberNotFound: () =>
-      new AppException(APP_ERROR_DEFINITIONS.project.memberNotFound),
-    roleNotFound: () =>
-      new AppException(APP_ERROR_DEFINITIONS.project.roleNotFound),
+    memberAlreadyExists: () => new AppException(APP_ERROR_DEFINITIONS.project.memberAlreadyExists),
+    memberNotFound: () => new AppException(APP_ERROR_DEFINITIONS.project.memberNotFound),
+    roleNotFound: () => new AppException(APP_ERROR_DEFINITIONS.project.roleNotFound),
     ownerRemovalNotAllowed: () =>
       new AppException(APP_ERROR_DEFINITIONS.project.ownerRemovalNotAllowed),
     ownerRoleChangeNotAllowed: () =>
@@ -926,68 +943,53 @@ export const AppErrors = {
     taskRestoreFailed: () => new AppException(APP_ERROR_DEFINITIONS.task.taskRestoreFailed),
     taskUpdatePayloadEmpty: () =>
       new AppException(APP_ERROR_DEFINITIONS.task.taskUpdatePayloadEmpty),
-    boardLoadFailed: () =>
-      new AppException(APP_ERROR_DEFINITIONS.task.boardLoadFailed),
+    boardLoadFailed: () => new AppException(APP_ERROR_DEFINITIONS.task.boardLoadFailed),
     boardNotFound: () => new AppException(APP_ERROR_DEFINITIONS.task.boardNotFound),
     boardAlreadyExists: () => new AppException(APP_ERROR_DEFINITIONS.task.boardAlreadyExists),
     boardMustRemain: () => new AppException(APP_ERROR_DEFINITIONS.task.boardMustRemain),
     boardNotEmpty: () => new AppException(APP_ERROR_DEFINITIONS.task.boardNotEmpty),
-    boardColumnNotFound: () =>
-      new AppException(APP_ERROR_DEFINITIONS.task.boardColumnNotFound),
+    boardColumnNotFound: () => new AppException(APP_ERROR_DEFINITIONS.task.boardColumnNotFound),
     boardColumnAlreadyExists: () =>
       new AppException(APP_ERROR_DEFINITIONS.task.boardColumnAlreadyExists),
-    boardColumnMustRemain: () =>
-      new AppException(APP_ERROR_DEFINITIONS.task.boardColumnMustRemain),
-    boardColumnNotEmpty: () =>
-      new AppException(APP_ERROR_DEFINITIONS.task.boardColumnNotEmpty),
+    boardColumnMustRemain: () => new AppException(APP_ERROR_DEFINITIONS.task.boardColumnMustRemain),
+    boardColumnNotEmpty: () => new AppException(APP_ERROR_DEFINITIONS.task.boardColumnNotEmpty),
     boardColumnWipLimitReached: () =>
       new AppException(APP_ERROR_DEFINITIONS.task.boardColumnWipLimitReached),
     boardUpdateFailed: () => new AppException(APP_ERROR_DEFINITIONS.task.boardUpdateFailed),
     taskStatusUpdateFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.task.taskStatusUpdateFailed),
     commentNotFound: () => new AppException(APP_ERROR_DEFINITIONS.task.commentNotFound),
-    commentCreationFailed: () =>
-      new AppException(APP_ERROR_DEFINITIONS.task.commentCreationFailed),
-    commentUpdateFailed: () =>
-      new AppException(APP_ERROR_DEFINITIONS.task.commentUpdateFailed),
-    commentDeletionFailed: () =>
-      new AppException(APP_ERROR_DEFINITIONS.task.commentDeletionFailed),
-    historyLoadFailed: () =>
-      new AppException(APP_ERROR_DEFINITIONS.task.historyLoadFailed),
-    historyCreationFailed: () =>
-      new AppException(APP_ERROR_DEFINITIONS.task.historyCreationFailed),
-    taskTypeAlreadyExists: () =>
-      new AppException(APP_ERROR_DEFINITIONS.task.taskTypeAlreadyExists),
+    commentCreationFailed: () => new AppException(APP_ERROR_DEFINITIONS.task.commentCreationFailed),
+    commentUpdateFailed: () => new AppException(APP_ERROR_DEFINITIONS.task.commentUpdateFailed),
+    commentDeletionFailed: () => new AppException(APP_ERROR_DEFINITIONS.task.commentDeletionFailed),
+    historyLoadFailed: () => new AppException(APP_ERROR_DEFINITIONS.task.historyLoadFailed),
+    historyCreationFailed: () => new AppException(APP_ERROR_DEFINITIONS.task.historyCreationFailed),
+    taskTypeAlreadyExists: () => new AppException(APP_ERROR_DEFINITIONS.task.taskTypeAlreadyExists),
     taskStatusAlreadyExists: () =>
       new AppException(APP_ERROR_DEFINITIONS.task.taskStatusAlreadyExists),
-    priorityAlreadyExists: () =>
-      new AppException(APP_ERROR_DEFINITIONS.task.priorityAlreadyExists),
+    priorityAlreadyExists: () => new AppException(APP_ERROR_DEFINITIONS.task.priorityAlreadyExists),
     taskTypeCreationFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.task.taskTypeCreationFailed),
     taskStatusCreationFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.task.taskStatusCreationFailed),
     priorityCreationFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.task.priorityCreationFailed),
-    taskListLoadFailed: () =>
-      new AppException(APP_ERROR_DEFINITIONS.task.taskListLoadFailed),
+    taskListLoadFailed: () => new AppException(APP_ERROR_DEFINITIONS.task.taskListLoadFailed),
   },
   aiAssignment: {
-    skillNotFound: () =>
-      new AppException(APP_ERROR_DEFINITIONS.aiAssignment.skillNotFound),
+    skillNotFound: () => new AppException(APP_ERROR_DEFINITIONS.aiAssignment.skillNotFound),
     skillAlreadyExists: () =>
       new AppException(APP_ERROR_DEFINITIONS.aiAssignment.skillAlreadyExists),
     skillCreationFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.aiAssignment.skillCreationFailed),
-    skillUpdateFailed: () =>
-      new AppException(APP_ERROR_DEFINITIONS.aiAssignment.skillUpdateFailed),
+    skillUpdateFailed: () => new AppException(APP_ERROR_DEFINITIONS.aiAssignment.skillUpdateFailed),
     skillDeletionFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.aiAssignment.skillDeletionFailed),
     recommendationFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.aiAssignment.recommendationFailed),
     recommendationLogFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.aiAssignment.recommendationLogFailed),
-    noCandidates: () =>
-      new AppException(APP_ERROR_DEFINITIONS.aiAssignment.noCandidates),
+    noCandidates: () => new AppException(APP_ERROR_DEFINITIONS.aiAssignment.noCandidates),
     aiServiceCallFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.aiAssignment.aiServiceCallFailed),
     invalidRecommendation: () =>
@@ -998,8 +1000,7 @@ export const AppErrors = {
       new AppException(APP_ERROR_DEFINITIONS.aiAssignment.recommendationUserInvalid),
     recommendationLoadFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.aiAssignment.recommendationLoadFailed),
-    aiAssignFailed: () =>
-      new AppException(APP_ERROR_DEFINITIONS.aiAssignment.aiAssignFailed),
+    aiAssignFailed: () => new AppException(APP_ERROR_DEFINITIONS.aiAssignment.aiAssignFailed),
     projectSummaryFailed: () =>
       new AppException(APP_ERROR_DEFINITIONS.aiAssignment.projectSummaryFailed),
     projectSummaryInvalid: () =>
@@ -1008,10 +1009,8 @@ export const AppErrors = {
       new AppException(APP_ERROR_DEFINITIONS.aiAssignment.projectRiskSummaryFailed),
     projectRiskSummaryInvalid: () =>
       new AppException(APP_ERROR_DEFINITIONS.aiAssignment.projectRiskSummaryInvalid),
-    taskRiskFailed: () =>
-      new AppException(APP_ERROR_DEFINITIONS.aiAssignment.taskRiskFailed),
-    taskRiskInvalid: () =>
-      new AppException(APP_ERROR_DEFINITIONS.aiAssignment.taskRiskInvalid),
+    taskRiskFailed: () => new AppException(APP_ERROR_DEFINITIONS.aiAssignment.taskRiskFailed),
+    taskRiskInvalid: () => new AppException(APP_ERROR_DEFINITIONS.aiAssignment.taskRiskInvalid),
   },
   skillCatalog: {
     notFound: () => new AppException(APP_ERROR_DEFINITIONS.skillCatalog.notFound),
@@ -1069,17 +1068,17 @@ export const AppErrors = {
   },
   users: {
     userNotFound: () => new AppException(APP_ERROR_DEFINITIONS.users.userNotFound),
-    userLoadFailed: () =>
-      new AppException(APP_ERROR_DEFINITIONS.users.userLoadFailed),
+    userLoadFailed: () => new AppException(APP_ERROR_DEFINITIONS.users.userLoadFailed),
   },
   roles: {
-    roleLoadFailed: () =>
-      new AppException(APP_ERROR_DEFINITIONS.roles.roleLoadFailed),
+    roleLoadFailed: () => new AppException(APP_ERROR_DEFINITIONS.roles.roleLoadFailed),
   },
   activity: {
-    activityCreateFailed: () => new AppException(APP_ERROR_DEFINITIONS.activity.activityCreateFailed),
+    activityCreateFailed: () =>
+      new AppException(APP_ERROR_DEFINITIONS.activity.activityCreateFailed),
     activityListFailed: () => new AppException(APP_ERROR_DEFINITIONS.activity.activityListFailed),
-    projectActivityListFailed: () => new AppException(APP_ERROR_DEFINITIONS.activity.projectActivityListFailed),
+    projectActivityListFailed: () =>
+      new AppException(APP_ERROR_DEFINITIONS.activity.projectActivityListFailed),
   },
 } as const;
 
@@ -1130,10 +1129,7 @@ function createErrorBody(message: string, error: string, data: unknown = null): 
   };
 }
 
-function flattenValidationErrors(
-  errors: ValidationError[],
-  parentPath = '',
-): ValidationIssue[] {
+function flattenValidationErrors(errors: ValidationError[], parentPath = ''): ValidationIssue[] {
   return errors.flatMap((error) => {
     const field = parentPath ? `${parentPath}.${error.property}` : error.property;
     const issues: ValidationIssue[] = [];

@@ -24,6 +24,8 @@ export class AddTaskSkills1796086400000 implements MigrationInterface {
   }
   async down(q: QueryRunner): Promise<void> {
     // Catalog additions are deliberately retained: user profiles may already reference them.
-    await q.query('DROP TABLE task_skills; DROP TABLE task_skill_state; ALTER TABLE ai_assignment_logs DROP COLUMN requirements_revision;');
+    await q.query(
+      'DROP TABLE task_skills; DROP TABLE task_skill_state; ALTER TABLE ai_assignment_logs DROP COLUMN requirements_revision;',
+    );
   }
 }

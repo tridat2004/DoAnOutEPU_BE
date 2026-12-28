@@ -1,12 +1,5 @@
 import { Trim } from '../../../common/validation/decorators';
-import {
-  IsInt,
-  IsNotEmpty,
-  IsString,
-  Matches,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsInt, IsNotEmpty, IsString, Matches, MaxLength, Min } from 'class-validator';
 
 export class CreatePriorityDto {
   @IsString({ message: 'code must be text' })

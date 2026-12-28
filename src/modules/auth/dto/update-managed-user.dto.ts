@@ -1,12 +1,5 @@
 import { IfPresent, Trim } from '../../../common/validation/decorators';
-import {
-  IsEmail,
-  IsNotEmpty,
-  IsString,
-  Matches,
-  MaxLength,
-  MinLength,
-} from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class UpdateManagedUserDto {
   @IfPresent()

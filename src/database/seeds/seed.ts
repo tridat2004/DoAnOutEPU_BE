@@ -280,12 +280,13 @@ export async function seed(target = dataSource) {
   process.stdout.write('Seed completed: roles, permissions, demo project and role accounts\n');
 }
 
-if (require.main === module) seed()
-  .catch((error: unknown) => {
-    const message = error instanceof Error ? error.message : String(error);
-    process.stderr.write(`Seed failed: ${message}\n`);
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    if (dataSource.isInitialized) await dataSource.destroy();
-  });
+if (require.main === module)
+  seed()
+    .catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      process.stderr.write(`Seed failed: ${message}\n`);
+      process.exitCode = 1;
+    })
+    .finally(async () => {
+      if (dataSource.isInitialized) await dataSource.destroy();
+    });

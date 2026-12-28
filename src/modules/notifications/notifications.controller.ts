@@ -7,9 +7,7 @@ import { SaveNotificationPreferenceDto } from './dto/save-notification-preferenc
 
 @Controller('notifications')
 export class NotificationsController {
-  constructor(
-    private readonly notificationsService: NotificationsService,
-  ) {}
+  constructor(private readonly notificationsService: NotificationsService) {}
 
   @Get()
   getMyNotifications(
@@ -55,9 +53,6 @@ export class NotificationsController {
     @Param('notificationId') notificationId: string,
     @CurrentUser() currentUser: AuthenticatedUser,
   ) {
-    return this.notificationsService.deleteNotification(
-      notificationId,
-      currentUser,
-    );
+    return this.notificationsService.deleteNotification(notificationId, currentUser);
   }
 }

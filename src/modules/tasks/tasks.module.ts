@@ -31,7 +31,8 @@ import { TaskAttachmentsService } from './task-attachments.service';
 import { BoardColumn } from '../board/entities/board-column.entity';
 
 @Module({
-  imports: [CapacityModule,
+  imports: [
+    CapacityModule,
     NotificationsModule,
     ActivityModule,
     RealtimeModule,
@@ -55,14 +56,9 @@ import { BoardColumn } from '../board/entities/board-column.entity';
     TaskMetaController,
     TaskCommentsController,
     TaskHistoriesController,
-    TaskAttachmentsController
+    TaskAttachmentsController,
   ],
-  providers: [
-    TasksService,
-    TaskCommentsService,
-    TaskHistoriesService,
-    TaskAttachmentsService
-  ],
+  providers: [TasksService, TaskCommentsService, TaskHistoriesService, TaskAttachmentsService],
   exports: [
     TasksService,
     TaskCommentsService,

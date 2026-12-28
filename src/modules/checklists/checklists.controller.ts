@@ -13,13 +13,23 @@ export class ChecklistsController {
   @RequireProjectPermissions('task.view')
   @Get()
   async list(@Param('projectId') projectId: string, @Param('taskId') taskId: string) {
-    return successResponse({ message: 'Checklist loaded', data: await this.checklists.list(projectId, taskId) });
+    return successResponse({
+      message: 'Checklist loaded',
+      data: await this.checklists.list(projectId, taskId),
+    });
   }
 
   @RequireProjectPermissions('task.update')
   @Post()
-  async add(@Param('projectId') projectId: string, @Param('taskId') taskId: string, @Body() dto: CreateChecklistItemDto) {
-    return successResponse({ message: 'Checklist item added', data: await this.checklists.add(projectId, taskId, dto.title) });
+  async add(
+    @Param('projectId') projectId: string,
+    @Param('taskId') taskId: string,
+    @Body() dto: CreateChecklistItemDto,
+  ) {
+    return successResponse({
+      message: 'Checklist item added',
+      data: await this.checklists.add(projectId, taskId, dto.title),
+    });
   }
 
   @RequireProjectPermissions('task.update')
@@ -30,12 +40,22 @@ export class ChecklistsController {
     @Param('itemId') itemId: string,
     @Body() dto: UpdateChecklistItemDto,
   ) {
-    return successResponse({ message: 'Checklist item updated', data: await this.checklists.update(projectId, taskId, itemId, dto) });
+    return successResponse({
+      message: 'Checklist item updated',
+      data: await this.checklists.update(projectId, taskId, itemId, dto),
+    });
   }
 
   @RequireProjectPermissions('task.update')
   @Delete(':itemId')
-  async remove(@Param('projectId') projectId: string, @Param('taskId') taskId: string, @Param('itemId') itemId: string) {
-    return successResponse({ message: 'Checklist item deleted', data: await this.checklists.remove(projectId, taskId, itemId) });
+  async remove(
+    @Param('projectId') projectId: string,
+    @Param('taskId') taskId: string,
+    @Param('itemId') itemId: string,
+  ) {
+    return successResponse({
+      message: 'Checklist item deleted',
+      data: await this.checklists.remove(projectId, taskId, itemId),
+    });
   }
 }

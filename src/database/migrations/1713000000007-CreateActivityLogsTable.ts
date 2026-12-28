@@ -46,7 +46,9 @@ export class CreateActivityLogsTable1740000000000 implements MigrationInterface 
 
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`ALTER TABLE "activity_logs" DROP CONSTRAINT "FK_activity_logs_actor"`);
-    await queryRunner.query(`ALTER TABLE "activity_logs" DROP CONSTRAINT "FK_activity_logs_project"`);
+    await queryRunner.query(
+      `ALTER TABLE "activity_logs" DROP CONSTRAINT "FK_activity_logs_project"`,
+    );
     await queryRunner.query(`DROP INDEX "public"."idx_activity_actor_created_at"`);
     await queryRunner.query(`DROP INDEX "public"."idx_activity_project_created_at"`);
     await queryRunner.query(`DROP TABLE "activity_logs"`);

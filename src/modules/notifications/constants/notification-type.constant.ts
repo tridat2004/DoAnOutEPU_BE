@@ -10,5 +10,4 @@ export const NotificationType = {
   PROJECT_MEMBER_ADDED: 'project_member_added',
 } as const;
 
-export type NotificationTypeValue =
-  (typeof NotificationType)[keyof typeof NotificationType];
+export type NotificationTypeValue = (typeof NotificationType)[keyof typeof NotificationType];

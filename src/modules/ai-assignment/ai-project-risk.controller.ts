@@ -5,9 +5,7 @@ import { RequireProjectPermissions } from '../auth/decorators/project-permission
 
 @Controller('projects/:projectId/ai')
 export class AiProjectRiskController {
-  constructor(
-    private readonly aiAssignmentService: AiAssignmentService,
-  ) {}
+  constructor(private readonly aiAssignmentService: AiAssignmentService) {}
 
   @RequireProjectPermissions('project.view')
   @AiLimited()
@@ -19,10 +17,7 @@ export class AiProjectRiskController {
   @RequireProjectPermissions('task.view')
   @AiLimited()
   @Get('tasks/:taskId/risk')
-  getTaskRisk(
-    @Param('projectId') projectId: string,
-    @Param('taskId') taskId: string,
-  ) {
+  getTaskRisk(@Param('projectId') projectId: string, @Param('taskId') taskId: string) {
     return this.aiAssignmentService.getTaskRisk(projectId, taskId);
   }
 }

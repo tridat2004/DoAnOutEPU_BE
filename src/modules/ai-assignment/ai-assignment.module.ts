@@ -33,7 +33,8 @@ import { TaskComment } from '../tasks/entities/task-comment.entity';
 import { TaskHistory } from '../tasks/entities/task-history.entity';
 import { RealtimeModule } from '../realtime/realtime.module';
 @Module({
-  imports: [CapacityModule,
+  imports: [
+    CapacityModule,
     TalentModule,
     AiHttpModule,
     TasksModule,
@@ -54,8 +55,22 @@ import { RealtimeModule } from '../realtime/realtime.module';
       TaskHistory,
     ]),
   ],
-  controllers: [TaskSkillsController, ProjectDraftController, AiAssignmentController, AiRecommendationController, AiProjectSummaryController, AiProjectRiskController, SprintPlanController],
-  providers: [SprintPlanService, TaskSkillsService, ProjectDraftService, AiAssignmentService, RecommendationService],
+  controllers: [
+    TaskSkillsController,
+    ProjectDraftController,
+    AiAssignmentController,
+    AiRecommendationController,
+    AiProjectSummaryController,
+    AiProjectRiskController,
+    SprintPlanController,
+  ],
+  providers: [
+    SprintPlanService,
+    TaskSkillsService,
+    ProjectDraftService,
+    AiAssignmentService,
+    RecommendationService,
+  ],
   exports: [AiAssignmentService, TypeOrmModule],
 })
 export class AiAssignmentModule {}

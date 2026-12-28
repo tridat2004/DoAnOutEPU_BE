@@ -8,9 +8,7 @@ import { BoardChangeInterceptor } from '../realtime/board-change.interceptor';
 
 @Controller('projects/:projectId/tasks/:taskId/ai')
 export class AiRecommendationController {
-  constructor(
-    private readonly aiAssignmentService: RecommendationService,
-  ) {}
+  constructor(private readonly aiAssignmentService: RecommendationService) {}
 
   @RequireProjectPermissions('task.assign')
   @AiLimited()
@@ -20,22 +18,27 @@ export class AiRecommendationController {
     @Param('taskId', ParseUUIDPipe) taskId: string,
     @CurrentUser() currentUser: AuthenticatedUser,
   ) {
-    return this.aiAssignmentService.recommendAssignee(
-      projectId,
-      taskId,
-      currentUser,
-    );
+    return this.aiAssignmentService.recommendAssignee(projectId, taskId, currentUser);
   }
 
   @RequireProjectPermissions('task.assign')
   @Get('recommendations/latest')
-  latest(@Param('projectId', ParseUUIDPipe) projectId: string, @Param('taskId', ParseUUIDPipe) taskId: string, @CurrentUser() user: AuthenticatedUser) {
+  latest(
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('taskId', ParseUUIDPipe) taskId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
     return this.aiAssignmentService.latest(projectId, taskId, user);
   }
   @RequireProjectPermissions('task.assign')
   @UseInterceptors(BoardChangeInterceptor)
   @Post('assign')
-  assign(@Param('projectId', ParseUUIDPipe) projectId: string, @Param('taskId', ParseUUIDPipe) taskId: string, @Body() dto: AssignRecommendationDto, @CurrentUser() user: AuthenticatedUser) {
+  assign(
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('taskId', ParseUUIDPipe) taskId: string,
+    @Body() dto: AssignRecommendationDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
     return this.aiAssignmentService.assign(projectId, taskId, dto, user);
   }
 }

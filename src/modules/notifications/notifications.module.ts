@@ -9,11 +9,7 @@ import { NotificationsGateway } from './notifications.gateway';
 import { UsersModule } from '../users/users.module';
 
 @Module({
-  imports: [
-    UsersModule,
-    JwtModule.register({}),
-    TypeOrmModule.forFeature([Notification]),
-  ],
+  imports: [UsersModule, JwtModule.register({}), TypeOrmModule.forFeature([Notification])],
   controllers: [NotificationsController],
   providers: [NotificationsService, NotificationsGateway],
   exports: [NotificationsService, NotificationsGateway, TypeOrmModule],

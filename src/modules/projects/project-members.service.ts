@@ -32,8 +32,8 @@ export class ProjectMembersService {
 
     private readonly notificationsService: NotificationsService,
 
-    private readonly activityService: ActivityService
-  ) { }
+    private readonly activityService: ActivityService,
+  ) {}
 
   findByProjectAndUser(projectId: string, userId: string) {
     return this.projectMemberRepository.findOne({
@@ -57,27 +57,27 @@ export class ProjectMembersService {
     const project = await this.projectRepository.findOne({
       where: { id: projectId },
       relations: {
-        owner: true
-      }
-    })
+        owner: true,
+      },
+    });
 
-    if (!project) throw AppErrors.project.projectNotFound()
+    if (!project) throw AppErrors.project.projectNotFound();
 
     const user = await this.userRepository.findOne({
-      where: { id: dto.userId }
+      where: { id: dto.userId },
     });
     if (!user) throw AppErrors.users.userNotFound();
 
     if (!user.isActive) throw AppErrors.auth.accountDisabled();
 
     const role = await this.roleRepository.findOne({
-      where: { id: dto.roleId }
+      where: { id: dto.roleId },
     });
 
     if (!role) throw AppErrors.project.roleNotFound();
 
     const currentUserEntity = await this.userRepository.findOne({
-      where: { id: currentUser.id }
+      where: { id: currentUser.id },
     });
     if (!currentUserEntity) throw AppErrors.auth.userNotFound();
 
@@ -88,7 +88,7 @@ export class ProjectMembersService {
       },
       relations: {
         role: true,
-        user: true
+        user: true,
       },
     });
 
@@ -111,7 +111,7 @@ export class ProjectMembersService {
           projectId: project.id,
           projectName: project.name,
           roleCode: role.code,
-          roleName: role.name
+          roleName: role.name,
         },
       });
       await this.activityService.log({
@@ -147,7 +147,7 @@ export class ProjectMembersService {
           joinedAt: savedMember.joinedAt,
           addedBy: currentUser.id,
         },
-      })
+      });
     } catch (error) {
       throw AppErrors.project.memberCreationFailed().causedBy(error);
     }
@@ -166,12 +166,12 @@ export class ProjectMembersService {
 
       relations: {
         user: { userSkills: true },
-        role: true
+        role: true,
       },
       order: {
         createdAt: 'ASC',
-      }
-    })
+      },
+    });
     return successResponse({
       message: 'Members loaded',
       data: members.map((member) => ({
@@ -183,7 +183,11 @@ export class ProjectMembersService {
           fullName: member.user.fullName,
           avatarUrl: member.user.avatarUrl,
           isActive: member.user.isActive,
-          skills: (member.user.userSkills || []).map(s => ({ id: s.id, skillName: s.skillName, level: Math.max(1, Math.min(5, Math.round(s.levelScore / 20))) })),
+          skills: (member.user.userSkills || []).map((s) => ({
+            id: s.id,
+            skillName: s.skillName,
+            level: Math.max(1, Math.min(5, Math.round(s.levelScore / 20))),
+          })),
         },
         role: {
           id: member.role.id,
@@ -192,15 +196,20 @@ export class ProjectMembersService {
         },
         joinedAt: member.joinedAt,
       })),
-    })
+    });
   }
 
-  async updateMemberRole(projectId: string, memberId: string, dto: UpdateProjectMemberRoleDto, currentUser: AuthenticatedUser) {
+  async updateMemberRole(
+    projectId: string,
+    memberId: string,
+    dto: UpdateProjectMemberRoleDto,
+    currentUser: AuthenticatedUser,
+  ) {
     const project = await this.projectRepository.findOne({
       where: { id: projectId },
       relations: {
         owner: true,
-      }
+      },
     });
     if (!project) {
       throw AppErrors.project.projectNotFound();
@@ -208,14 +217,14 @@ export class ProjectMembersService {
     const member = await this.projectMemberRepository.findOne({
       where: {
         id: memberId,
-        project: { id: projectId }
+        project: { id: projectId },
       },
       relations: {
         user: true,
         role: true,
         project: true,
-      }
-    })
+      },
+    });
 
     if (!member) throw AppErrors.project.memberNotFound();
 
@@ -250,7 +259,7 @@ export class ProjectMembersService {
           },
           updatedBy: currentUser.id,
         },
-      })
+      });
     } catch (error) {
       if (error instanceof AppException) {
         throw error;
@@ -268,7 +277,7 @@ export class ProjectMembersService {
     if (!project) throw AppErrors.project.projectNotFound();
 
     const currentUserEntity = await this.userRepository.findOne({
-      where: { id: currentUser.id }
+      where: { id: currentUser.id },
     });
     if (!currentUserEntity) throw AppErrors.auth.userNotFound();
 
@@ -280,7 +289,7 @@ export class ProjectMembersService {
       relations: {
         user: true,
         role: true,
-      }
+      },
     });
 
     if (!member) throw AppErrors.project.memberNotFound();
@@ -312,10 +321,10 @@ export class ProjectMembersService {
           removedUserId: member.user.id,
           removedBy: currentUser.id,
         },
-      })
+      });
     } catch (error) {
       if (error instanceof AppException) {
-        throw error
+        throw error;
       }
       throw AppErrors.project.memberDeletionFailed().causedBy(error);
     }

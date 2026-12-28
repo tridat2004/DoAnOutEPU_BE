@@ -139,18 +139,21 @@ export class ProjectsService {
         });
 
         await manager.save(ProjectMember, projectMember);
-        await this.activityService.log({
-          actor: owner,
-          project: savedProject,
-          actionType: ActivityAction.PROJECT_CREATED,
-          targetType: ActivityTargetType.PROJECT,
-          targetId: savedProject.id,
-          message: `${owner.fullName} created project ${savedProject.name}`,
-          metadata: {
-            projectId: savedProject.id,
-            projectKey: savedProject.projectKey,
+        await this.activityService.log(
+          {
+            actor: owner,
+            project: savedProject,
+            actionType: ActivityAction.PROJECT_CREATED,
+            targetType: ActivityTargetType.PROJECT,
+            targetId: savedProject.id,
+            message: `${owner.fullName} created project ${savedProject.name}`,
+            metadata: {
+              projectId: savedProject.id,
+              projectKey: savedProject.projectKey,
+            },
           },
-        }, manager);
+          manager,
+        );
         return savedProject;
       });
 

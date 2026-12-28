@@ -79,7 +79,10 @@ export class LabelsService {
       );
       if (known.length !== labelIds.length) throw AppErrors.label.notFound();
       await tx.query('DELETE FROM task_labels WHERE task_id = $1', [taskId]);
-      await tx.query('INSERT INTO task_labels(task_id, label_id) SELECT $1, unnest($2::uuid[])', [taskId, labelIds]);
+      await tx.query('INSERT INTO task_labels(task_id, label_id) SELECT $1, unnest($2::uuid[])', [
+        taskId,
+        labelIds,
+      ]);
     });
     return this.ofTask(projectId, taskId);
   }

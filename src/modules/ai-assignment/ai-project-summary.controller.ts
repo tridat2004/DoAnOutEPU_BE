@@ -5,9 +5,7 @@ import { RequireProjectPermissions } from '../auth/decorators/project-permission
 
 @Controller('projects/:projectId/ai')
 export class AiProjectSummaryController {
-  constructor(
-    private readonly aiAssignmentService: AiAssignmentService,
-  ) {}
+  constructor(private readonly aiAssignmentService: AiAssignmentService) {}
 
   @RequireProjectPermissions('project.view')
   @AiLimited()

@@ -37,7 +37,12 @@ export class ChecklistsService {
     });
   }
 
-  async update(projectId: string, taskId: string, itemId: string, dto: UpdateChecklistItemDto): Promise<ChecklistItem> {
+  async update(
+    projectId: string,
+    taskId: string,
+    itemId: string,
+    dto: UpdateChecklistItemDto,
+  ): Promise<ChecklistItem> {
     if (dto.title === undefined && dto.isDone === undefined)
       throw AppErrors.common.validationMessages(['Provide at least one field to update']);
     await ensureTask(this.db.manager, projectId, taskId);

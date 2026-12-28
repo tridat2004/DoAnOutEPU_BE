@@ -1,8 +1,6 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class CreateTaskCommentAttachments1714300000000
-  implements MigrationInterface
-{
+export class CreateTaskCommentAttachments1714300000000 implements MigrationInterface {
   name = 'CreateTaskCommentAttachments1714300000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
