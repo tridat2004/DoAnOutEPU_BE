@@ -47,6 +47,11 @@ Lenh nay seed ma tran permission, project `DEMO` va cac tai khoan:
 
 Mat khau chung lay tu `SEED_DEFAULT_PASSWORD`. Seed co the chay lai ma khong tao trung du lieu.
 
+## Deploy
+
+- Một server riêng, chạy cả hệ thống bằng Docker Compose: [deploy/README.md](deploy/README.md)
+- Dịch vụ miễn phí (Vercel, Render, Neon): [deploy/FREE.md](deploy/FREE.md)
+
 ## Chạy test
 
 ```bash

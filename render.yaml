@@ -1,0 +1,74 @@
+# Free hosting on Render: API, AI service and Redis. Guide: deploy/FREE.md
+services:
+  - type: web
+    name: taskpilot-api
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: APP_WEB_URL
+        sync: false
+      # Only the nearest proxy is trusted: a client can forge the rest of X-Forwarded-For on Render.
+      - key: TRUST_PROXY_HOPS
+        value: 1
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: 5432
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_SSL
+        value: 'true'
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: taskpilot-redis
+          property: connectionString
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      # Free services cannot receive private traffic, so the AI service is called on its public address.
+      - key: AI_AGENT_BASE_URL
+        fromService:
+          type: web
+          name: taskpilot-ai
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: AI_SERVICE_API_KEY
+        fromService:
+          type: web
+          name: taskpilot-ai
+          envVarKey: AI_SERVICE_API_KEY
+
+  - type: web
+    name: taskpilot-ai
+    runtime: docker
+    repo: https://github.com/tridat2004/AI_AGENT_DATN
+    branch: main
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PORT
+        value: 8001
+      - key: AI_SERVICE_API_KEY
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+
+  - type: keyvalue
+    name: taskpilot-redis
+    plan: free
+    region: singapore
+    ipAllowList: []

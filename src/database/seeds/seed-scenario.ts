@@ -133,7 +133,8 @@ const projects: { key: string; name: string; description: string; tasks: Work[] 
   },
 ];
 export async function seedScenario(db: DataSource) {
-  if (process.env.NODE_ENV === 'production') throw new Error('Demo scenario seed is local-only');
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== 'true')
+    throw new Error('Refusing to seed demo data in production without ALLOW_DEMO_SEED=true');
   const today = todayInVietnam(),
     at = Date.parse(today),
     dow = new Date(at).getUTCDay();

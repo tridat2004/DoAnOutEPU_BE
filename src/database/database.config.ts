@@ -23,6 +23,15 @@ function getDatabaseName(): string {
   return database;
 }
 
+/** Hosted databases usually require TLS. `no-verify` is for providers whose certificate is self-signed. */
+function getDatabaseSsl() {
+  const mode = process.env.DB_SSL;
+  if (!mode || mode === 'false') return false;
+  if (mode === 'true') return true;
+  if (mode === 'no-verify') return { rejectUnauthorized: false };
+  throw new Error('DB_SSL must be true, false or no-verify.');
+}
+
 export function createDatabaseOptions(): DataSourceOptions {
   return {
     type: 'postgres',
@@ -31,6 +40,7 @@ export function createDatabaseOptions(): DataSourceOptions {
     username: getDatabaseUsername(),
     password: process.env.DB_PASSWORD ?? '',
     database: getDatabaseName(),
+    ssl: getDatabaseSsl(),
     entities: [...databaseEntities],
     migrations: [`${__dirname}/migrations/*{.ts,.js}`],
     synchronize: false,
