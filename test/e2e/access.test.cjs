@@ -48,7 +48,7 @@ test('viewers can only look, use the AI summary and leave', async () => {
 });
 
 test('members cannot manage the project, its people, its boards or AI assignment', async () => {
-  const managed = /^(PATCH|DELETE) \/projects\/:projectId$|archive$|\/members|\/member-|\/invitations|\/boards|\/ai\/(recommend|recommendations|assign|sprint-plan)|(PUT|POST) .*\/tasks\/:taskId\/skills/;
+  const managed = /^(PATCH|DELETE) \/projects\/:projectId$|archive$|\/members|\/member-|\/invitations|\/boards|\/ai\/(recommend|recommendations|assign|sprint-plan)|(PUT|POST) .*\/tasks\/:taskId\/skills|(POST|PATCH|DELETE) \/projects\/:projectId\/labels/;
   let checked = 0;
   for (const r of routes.filter(inProject)) {
     const name = key(r);

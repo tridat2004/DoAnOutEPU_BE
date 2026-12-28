@@ -681,6 +681,35 @@ export const APP_ERROR_DEFINITIONS = {
     noTasks: { statusCode: HttpStatus.BAD_REQUEST, error: 'SPRINT_AGENT_NO_TASKS', message: 'Choose at least one open task in this project.' },
     noMembers: { statusCode: HttpStatus.BAD_REQUEST, error: 'SPRINT_AGENT_NO_MEMBERS', message: 'This project has no active members who can take tasks.' },
   },
+  label: {
+    notFound: {
+      statusCode: HttpStatus.NOT_FOUND,
+      error: 'LABEL_NOT_FOUND',
+      message: 'Label not found in this project',
+    },
+    nameTaken: {
+      statusCode: HttpStatus.CONFLICT,
+      error: 'LABEL_NAME_TAKEN',
+      message: 'This project already has a label with this name',
+    },
+    tooMany: {
+      statusCode: HttpStatus.CONFLICT,
+      error: 'LABEL_TOO_MANY',
+      message: 'This project has too many labels. Delete one you no longer use.',
+    },
+  },
+  checklist: {
+    itemNotFound: {
+      statusCode: HttpStatus.NOT_FOUND,
+      error: 'CHECKLIST_ITEM_NOT_FOUND',
+      message: 'This checklist item no longer exists',
+    },
+    tooMany: {
+      statusCode: HttpStatus.CONFLICT,
+      error: 'CHECKLIST_TOO_MANY',
+      message: 'This checklist is full. Split the work into more tasks.',
+    },
+  },
   notification: {
     notificationNotFound: {
       statusCode: HttpStatus.NOT_FOUND,
@@ -999,6 +1028,15 @@ export const AppErrors = {
     invalidResult: () => new AppException(APP_ERROR_DEFINITIONS.sprintAgent.invalidResult),
     noTasks: () => new AppException(APP_ERROR_DEFINITIONS.sprintAgent.noTasks),
     noMembers: () => new AppException(APP_ERROR_DEFINITIONS.sprintAgent.noMembers),
+  },
+  label: {
+    notFound: () => new AppException(APP_ERROR_DEFINITIONS.label.notFound),
+    nameTaken: () => new AppException(APP_ERROR_DEFINITIONS.label.nameTaken),
+    tooMany: () => new AppException(APP_ERROR_DEFINITIONS.label.tooMany),
+  },
+  checklist: {
+    itemNotFound: () => new AppException(APP_ERROR_DEFINITIONS.checklist.itemNotFound),
+    tooMany: () => new AppException(APP_ERROR_DEFINITIONS.checklist.tooMany),
   },
   notification: {
     notificationNotFound: () =>

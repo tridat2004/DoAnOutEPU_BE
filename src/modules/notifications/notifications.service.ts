@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
@@ -9,7 +9,9 @@ import { successResponse } from '../../common/response';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { NotificationsGateway } from './notifications.gateway';
 import { NotificationType } from './constants/notification-type.constant';
-import { error } from 'console';
+import { NotificationPreference } from './entities/notification-preference.entity';
+import { SaveNotificationPreferenceDto } from './dto/save-notification-preference.dto';
+import { assertMailConfigured, isMailConfigured, sendMail } from '../../shared/mail/mail';
 
 type CreateNotificationInput = {
     type: string;
@@ -21,6 +23,8 @@ type CreateNotificationInput = {
 
 @Injectable()
 export class NotificationsService {
+    private readonly logger = new Logger(NotificationsService.name);
+
     constructor(
         @InjectRepository(Notification)
         private readonly notificationRepository: Repository<Notification>,
@@ -65,14 +69,42 @@ export class NotificationsService {
             throw AppErrors.notification.notificationCreationFailed();
         }
 
-        const payload = this.serializeNotification(reloaded);
         const userId = reloaded.user.id;
+        const wanted = await this.preferences.findOneBy({ userId, type: reloaded.type });
+        // In the background: a slow or broken mail server must not hold up or fail the action behind the notification.
+        if (wanted?.email) void this.email(reloaded);
+        if (wanted && !wanted.inApp) {
+            await this.notificationRepository.delete(notificationId);
+            return null;
+        }
+
+        const payload = this.serializeNotification(reloaded);
         this.notificationsGateway.pushToUser(userId, payload);
 
         const unreadCount = await this.getUnreadCountValue(userId);
         this.notificationsGateway.pushUnreadCount(userId, unreadCount);
 
         return reloaded;
+    }
+
+    async getPreferences(currentUser: AuthenticatedUser) {
+        const saved = await this.preferences.findBy({ userId: currentUser.id });
+        return successResponse({
+            message: 'Notification settings loaded',
+            data: {
+                emailAvailable: isMailConfigured(),
+                items: Object.values(NotificationType).map((type) => {
+                    const own = saved.find((item) => item.type === type);
+                    return { type, inApp: own?.inApp ?? true, email: own?.email ?? false };
+                }),
+            },
+        });
+    }
+
+    async savePreference(currentUser: AuthenticatedUser, { type, inApp, email }: SaveNotificationPreferenceDto) {
+        if (email) assertMailConfigured('Email notifications');
+        await this.preferences.upsert({ userId: currentUser.id, type, inApp, email }, ['userId', 'type']);
+        return successResponse({ message: 'Notification settings saved', data: { type, inApp, email } });
     }
 
     async getMyNotifications(
@@ -405,6 +437,24 @@ export class NotificationsService {
                 dueDate,
             },
         });
+    }
+
+    private get preferences() {
+        return this.notificationRepository.manager.getRepository(NotificationPreference);
+    }
+
+    private async email({ user, title, message, relatedUrl }: Notification) {
+        try {
+            assertMailConfigured('Email notifications');
+            const link = (path: string) => new URL(path, process.env.APP_WEB_URL).toString();
+            await sendMail(
+                user.email,
+                title,
+                `${message}.\n${relatedUrl ? `\nOpen it: ${link(relatedUrl)}\n` : ''}\nYou turned on emails for this kind of notification. Change this in your profile: ${link('/hub/profile-display')}`,
+            );
+        } catch (error) {
+            this.logger.warn(`Notification email failed: ${String(error)}`);
+        }
     }
 
     private async getUnreadCountValue(userId: string) {

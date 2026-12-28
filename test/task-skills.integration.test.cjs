@@ -5,6 +5,7 @@ const {createDatabaseOptions}=require('../src/database/database.config');
 const {AddProfilesAndInvitations1796000000000:ProfileMigration}=require('../src/database/migrations/1796000000000-AddProfilesAndInvitations');
 const {AddTaskSkills1796086400000:SkillMigration}=require('../src/database/migrations/1796086400000-AddTaskSkills');
 const {SkillCatalogStatusAndSeed1796200000000:StatusMigration}=require('../src/database/migrations/1796200000000-SkillCatalogStatusAndSeed');
+const {AddLabelsChecklistsPreferences1796400000000:ExtrasMigration}=require('../src/database/migrations/1796400000000-AddLabelsChecklistsPreferences');
 const {TalentService}=require('../src/modules/talent/talent.service');
 const {TaskSkillsService}=require('../src/modules/ai-assignment/task-skills.service');
 const {RecommendationService}=require('../src/modules/ai-assignment/recommendation.service');
@@ -25,6 +26,7 @@ test('catalog task skill lifecycle, cache, permissions, SQL ranking and assignme
   db=new DataSource({...options,database,synchronize:true,migrations:[]});await db.initialize();
   const runner=db.createQueryRunner();await runner.connect();
   await new ProfileMigration().up(runner);await new SkillMigration().up(runner);await new StatusMigration().up(runner);
+  await db.query('DROP TABLE notification_preferences');await new ExtrasMigration().up(runner); // the migration creates that table itself
   const save=(type,data)=>db.getRepository(type).save(db.getRepository(type).create(data));
   const makeUser=(name,isActive=true,systemRole='USER')=>save(User,{email:name+'@example.test',username:name,fullName:name,passwordHash:'unused',isActive,systemRole});
   const owner=await makeUser('owner',true,'ADMIN'),a=await makeUser('unrelated'),b=await makeUser('qualified'),c=await makeUser('partial');

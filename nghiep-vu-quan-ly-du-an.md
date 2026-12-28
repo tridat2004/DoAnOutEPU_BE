@@ -77,10 +77,10 @@ Một user có thể có role khác nhau ở các project khác nhau.
 | Xem tất cả project, khôi phục project đã xóa | ✅ | ❌ | ❌ | ❌ |
 | Sửa, lưu trữ, xóa project | ✅ | ✅ | ❌ | ❌ |
 | Thêm, mời, xóa thành viên, đổi role | ✅ | ✅ | ❌ | ❌ |
-| Quản lý board và cột | ✅ | ✅ | ❌ | ❌ |
+| Quản lý board, cột và bộ nhãn của project | ✅ | ✅ | ❌ | ❌ |
 | Xác nhận kỹ năng yêu cầu của task | ✅ | ✅ | ❌ | ❌ |
 | Dùng gợi ý người làm và agent lập kế hoạch | ✅ | ✅ | ❌ | ❌ |
-| Tạo, sửa, giao task thủ công, kéo thả | ✅ | ✅ | ✅ | ❌ |
+| Tạo, sửa, giao task thủ công, kéo thả, gắn nhãn, checklist | ✅ | ✅ | ✅ | ❌ |
 | Xóa, khôi phục task | ✅ | ✅ | Chỉ task mình tạo | ❌ |
 | Comment | ✅ | ✅ | ✅ | ❌ |
 | Xem board, task, tổng quan, tóm tắt AI | ✅ | ✅ | ✅ | ✅ |
@@ -137,12 +137,14 @@ Khi thêm thành viên, hệ thống gợi ý tối đa 5 người ngoài projec
 | Trạng thái | Chính là cột chứa task |
 | Kỹ năng yêu cầu | Tối đa 20 kỹ năng, mỗi kỹ năng có mức từ 1 đến 5 |
 | File đính kèm | Tối đa 20 MB mỗi file |
+| Nhãn | Tối đa 10 nhãn mỗi task. Mỗi project có bộ nhãn riêng (tên và màu, tối đa 50 nhãn), hiện trên thẻ ở board |
+| Checklist | Tối đa 50 mục, mỗi mục đánh dấu xong hoặc chưa. Thẻ ở board hiện tiến độ, ví dụ 2/5 |
 
 Chức năng đi kèm: kéo thả giữa các cột, comment có file đính kèm (tối đa 10 MB mỗi file), reaction và @mention thành viên project, lịch sử thay đổi, thùng rác.
 
 ### 3.6 Các cách xem và lọc
 - **List**: tìm theo từ khóa; lọc theo trạng thái, độ ưu tiên, người làm.
-- **Board**: lọc theo người làm, task của tôi, đã xong hay chưa, quá hạn, sắp đến hạn.
+- **Board**: lọc theo người làm, nhãn, task của tôi, đã xong hay chưa, quá hạn, sắp đến hạn.
 - **Timeline**: xem theo tuần, tháng, quý.
 
 ### 3.7 Thông báo
@@ -156,6 +158,8 @@ Thông báo trong ứng dụng, hiện ngay khi:
 - Task mình tạo được người khác hoàn thành
 - Hạn của task thay đổi
 - Được thêm vào project
+
+Mỗi người tự bật hoặc tắt từng loại thông báo trong trang hồ sơ, riêng cho trong ứng dụng và qua email. Mặc định thông báo trong ứng dụng bật, email tắt. Gửi email lỗi không ảnh hưởng đến thao tác tạo ra thông báo.
 
 ### 3.8 Nhật ký hoạt động
 - Ghi lại ai, làm gì, trên đối tượng nào, lúc nào.
@@ -420,9 +424,7 @@ Mã nguồn, dữ liệu từng lượt chạy và báo cáo nằm trong thư m�
 
 ## 10. Hướng phát triển
 
-- Nhãn (label) và checklist cho task
 - Phòng ban và thống kê theo phòng ban
-- Gửi thông báo qua email, bật tắt từng loại thông báo
 - Tính ngày nghỉ phép và ngày lễ vào tải công việc
 - Quản lý sprint đầy đủ (bắt đầu, kết thúc, burndown). Hiện agent chỉ lập kế hoạch phân công, chưa có đối tượng sprint riêng
 - Epic, theo dõi thời gian làm, tích hợp GitHub hoặc Slack, nhiều công ty trên một hệ thống
@@ -434,10 +436,10 @@ Mã nguồn, dữ liệu từng lượt chạy và báo cáo nằm trong thư m�
 | Người dùng và quyền | `users`, `user_profiles`, `roles`, `permissions`, `role_permissions` |
 | Project | `projects`, `project_members`, `project_invitations` |
 | Board | `boards`, `board_columns` |
-| Task | `tasks`, `task_types`, `task_statuses`, `priorities`, `task_histories` |
+| Task | `tasks`, `task_types`, `task_statuses`, `priorities`, `task_histories`, `labels`, `task_labels`, `task_checklist_items` |
 | Trao đổi | `task_comments`, `task_comment_attachments`, `task_comment_reactions` |
 | Kỹ năng | `skills`, `skill_aliases`, `user_skills`, `task_skills`, `task_skill_state` |
 | AI | `ai_assignment_logs` (lưu các lần gợi ý và kết quả áp dụng) |
-| Hệ thống | `notifications`, `activity_logs` |
+| Hệ thống | `notifications`, `notification_preferences`, `activity_logs` |
 
 Phiên đăng nhập và số lần đăng nhập sai được lưu trong Redis.

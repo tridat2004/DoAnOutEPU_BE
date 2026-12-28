@@ -1,13 +1,16 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 
+export const isMailConfigured = () =>
+  Boolean(process.env.SMTP_HOST && process.env.SMTP_FROM && process.env.APP_WEB_URL);
+
 /** Fails before any work is done when emails cannot be sent. `purpose` starts the message, e.g. "Email invitations". */
 export function assertMailConfigured(purpose: string) {
-  if (!process.env.SMTP_HOST || !process.env.SMTP_FROM || !process.env.APP_WEB_URL)
+  if (!isMailConfigured())
     throw new ServiceUnavailableException(
       `${purpose} are not configured. Set SMTP_HOST, SMTP_FROM and APP_WEB_URL.`,
     );
-  if (!['http:', 'https:'].includes(new URL(process.env.APP_WEB_URL).protocol))
+  if (!['http:', 'https:'].includes(new URL(process.env.APP_WEB_URL ?? '').protocol))
     throw new ServiceUnavailableException('Invalid application URL');
 }
 

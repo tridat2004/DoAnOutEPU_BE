@@ -7,6 +7,8 @@ import { AppErrors, AppException } from '../../common/exceptions/exception';
 import { successResponse } from '../../common/response';
 import { ActivityAction } from '../activity/constants/activity-action.constant';
 import { ActivityTargetType } from '../activity/constants/activity-target.constant';
+import { ChecklistsService } from '../checklists/checklists.service';
+import { LabelsService } from '../labels/labels.service';
 import { ActivityService } from '../activity/activity.service';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { Project } from '../projects/entities/project.entity';
@@ -42,6 +44,8 @@ export class BoardService {
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
     private readonly activityService: ActivityService,
+    private readonly labelsService: LabelsService,
+    private readonly checklistsService: ChecklistsService,
   ) {}
 
   async getBoards(projectId: string) {
@@ -82,6 +86,11 @@ export class BoardService {
       },
       order: { position: 'ASC', createdAt: 'ASC' },
     });
+    const taskIds = tasks.map((task) => task.id);
+    const [labels, checklists] = await Promise.all([
+      this.labelsService.ofTasks(taskIds),
+      this.checklistsService.progress(taskIds),
+    ]);
 
     return successResponse({
       message: 'Board loaded',
@@ -109,7 +118,11 @@ export class BoardService {
           },
           tasks: tasks
             .filter((task) => task.boardColumn?.id === column.id)
-            .map((task) => this.serializeTask(task, column)),
+            .map((task) => ({
+              ...this.serializeTask(task, column),
+              labels: labels.get(task.id) ?? [],
+              checklist: checklists.get(task.id) ?? null,
+            })),
         })),
       },
     });

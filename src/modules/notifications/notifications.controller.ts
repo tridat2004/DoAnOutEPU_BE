@@ -1,8 +1,9 @@
-import { Controller, Delete, Get, Param, Patch, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Put, Query } from '@nestjs/common';
 import { NotificationsService } from './notifications.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { ListNotificationsDto } from './dto/list-notifications.dto';
+import { SaveNotificationPreferenceDto } from './dto/save-notification-preference.dto';
 
 @Controller('notifications')
 export class NotificationsController {
@@ -21,6 +22,19 @@ export class NotificationsController {
   @Get('unread-count')
   getUnreadCount(@CurrentUser() currentUser: AuthenticatedUser) {
     return this.notificationsService.getUnreadCount(currentUser);
+  }
+
+  @Get('preferences')
+  getPreferences(@CurrentUser() currentUser: AuthenticatedUser) {
+    return this.notificationsService.getPreferences(currentUser);
+  }
+
+  @Put('preferences')
+  savePreference(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Body() dto: SaveNotificationPreferenceDto,
+  ) {
+    return this.notificationsService.savePreference(currentUser, dto);
   }
 
   @Patch(':notificationId/read')

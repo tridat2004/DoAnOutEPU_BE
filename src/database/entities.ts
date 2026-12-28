@@ -5,6 +5,7 @@ import { Permission } from '../modules/auth/entities/permission.entity';
 import { RolePermission } from '../modules/auth/entities/role-permission.entity';
 import { Role } from '../modules/auth/entities/role.entity';
 import { Notification } from '../modules/notifications/entities/notification.entity';
+import { NotificationPreference } from '../modules/notifications/entities/notification-preference.entity';
 import { ProjectMember } from '../modules/projects/entities/project-member.entity';
 import { Project } from '../modules/projects/entities/project.entity';
 import { TaskComment, TaskHistory } from '../modules/tasks/entities';
@@ -36,6 +37,7 @@ export const databaseEntities = [
   UserSkill,
   AiAssignmentLog,
   Notification,
+  NotificationPreference,
   ActivityLog,
   TaskCommentAttachment,
   TaskCommentReaction,

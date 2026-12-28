@@ -190,7 +190,7 @@ export class RecommendationService {
           await tx.save(Task, task);
           await tx.save(TaskHistory, tx.create(TaskHistory, {task, changedBy: actingUser, fieldName: 'assignee', oldValue: previous?.fullName ?? null, newValue: member.user.fullName}));
           const notification = await tx.save(Notification, tx.create(Notification, {
-            user: member.user, type: 'task_assigned', title: 'Task assigned', message: `${actingUser.fullName} assigned ${task.taskCode} to you.`,
+            user: member.user, type: 'task_assigned', title: 'Task assigned', message: `${actingUser.fullName} assigned ${task.taskCode} to you`,
             relatedUrl: `/projects/${projectId}/tasks/${taskId}`, metadataJson: {projectId, taskId, recommendationId: log.id}, isRead: false, readAt: null,
           }));
           notificationId = notification.id;
