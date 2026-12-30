@@ -38,7 +38,7 @@ export function validateProjectDraft(value: unknown): ProjectDraft {
   return {
     objective: value.objective.trim(),
     scope: value.scope.trim(),
-    tasks: value.tasks.map((task) => ({
+    tasks: (value.tasks as ProjectDraft['tasks']).map((task) => ({
       title: task.title.trim(),
       category: task.category.trim(),
     })),

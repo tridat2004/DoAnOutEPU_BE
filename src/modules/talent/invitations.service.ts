@@ -33,6 +33,14 @@ type Invitation = {
   revoked_at: Date | null;
   delivery_status: string;
 };
+type PendingInvitation = {
+  id: string;
+  email: string;
+  role: string;
+  createdAt: Date;
+  expiresAt: Date;
+  deliveryStatus: string;
+};
 @Injectable()
 export class InvitationsService {
   private readonly logger = new Logger(InvitationsService.name);
@@ -46,9 +54,10 @@ export class InvitationsService {
     const project = await this.talent.authorizeProject(projectId, actor);
     this.mail.assertConfigured();
     const email = dto.email.trim().toLowerCase();
-    const [existing] = await this.db.query('SELECT id FROM users WHERE lower(email)=lower($1)', [
-      email,
-    ]);
+    const [existing]: { id: string }[] = await this.db.query(
+      'SELECT id FROM users WHERE lower(email)=lower($1)',
+      [email],
+    );
     if (existing)
       throw new ConflictException('This email already has an account. Select the existing user.');
     const skills = await this.talent.validateSkills(dto.skills);
@@ -121,7 +130,7 @@ export class InvitationsService {
     if (sent.toEmail >= MAX_MAILS_PER_ADDRESS_PER_DAY)
       throw AppErrors.invitation.recipientDailyLimit();
   }
-  async list(projectId: string, actor: AuthenticatedUser) {
+  async list(projectId: string, actor: AuthenticatedUser): Promise<PendingInvitation[]> {
     await this.talent.authorizeProject(projectId, actor);
     return this.db.query(
       `SELECT i.id,i.email,r.name AS role,i.created_at AS "createdAt",i.expires_at AS "expiresAt",i.delivery_status AS "deliveryStatus" FROM project_invitations i JOIN roles r ON r.id=i.role_id WHERE i.project_id=$1 AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>now() AND i.delivery_status='sent' ORDER BY i.created_at DESC, i.id DESC`,
@@ -159,13 +168,17 @@ export class InvitationsService {
   }
   async preview(token: string) {
     const invite = await this.active(token, this.db.manager);
-    const [project] = await this.db.query('SELECT name FROM projects WHERE id=$1', [
-      invite.project_id,
+    const [project]: { name: string }[] = await this.db.query(
+      'SELECT name FROM projects WHERE id=$1',
+      [invite.project_id],
+    );
+    const [role]: { name: string }[] = await this.db.query('SELECT name FROM roles WHERE id=$1', [
+      invite.role_id,
     ]);
-    const [role] = await this.db.query('SELECT name FROM roles WHERE id=$1', [invite.role_id]);
-    const [existing] = await this.db.query('SELECT id FROM users WHERE lower(email)=lower($1)', [
-      invite.email,
-    ]);
+    const [existing]: { id: string }[] = await this.db.query(
+      'SELECT id FROM users WHERE lower(email)=lower($1)',
+      [invite.email],
+    );
     const catalog = await this.talent.catalog();
     return {
       email: invite.email,
@@ -186,7 +199,7 @@ export class InvitationsService {
     try {
       const joined = await this.db.transaction(async (tx) => {
         const invite = await this.active(dto.token, tx, true);
-        const [existing] = await tx.query(
+        const [existing]: { id: string }[] = await tx.query(
           'SELECT id FROM users WHERE lower(email)=lower($1) OR lower(username)=lower($2)',
           [invite.email, dto.username],
         );
@@ -256,9 +269,10 @@ export class InvitationsService {
   /** Tells the new member and the person who invited them. They have joined already, so a failure here is only logged. */
   private async announce(invite: Invitation, user: User) {
     try {
-      const [project] = await this.db.query('SELECT name FROM projects WHERE id=$1', [
-        invite.project_id,
-      ]);
+      const [project]: { name: string }[] = await this.db.query(
+        'SELECT name FROM projects WHERE id=$1',
+        [invite.project_id],
+      );
       await this.notifications.notifyProjectMemberAdded(user.id, project.name, invite.project_id);
       await this.notifications.notifyInvitationAccepted(
         invite.invited_by,

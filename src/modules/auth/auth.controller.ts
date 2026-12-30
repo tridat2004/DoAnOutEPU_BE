@@ -29,14 +29,16 @@ export class AuthController {
   @HttpCode(200)
   @Post('refresh')
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const refreshToken = req.cookies?.refresh_token;
+    const refreshToken = (req.cookies as Record<string, string | undefined> | undefined)
+      ?.refresh_token;
     return this.authService.refresh(refreshToken, res);
   }
 
   @Public()
   @Post('logout')
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const refreshToken = req.cookies?.refresh_token;
+    const refreshToken = (req.cookies as Record<string, string | undefined> | undefined)
+      ?.refresh_token;
     return this.authService.logout(refreshToken, res);
   }
 

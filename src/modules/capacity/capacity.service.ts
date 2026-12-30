@@ -9,17 +9,27 @@ import { createHash } from 'crypto';
 import { AppException } from '../../common/exceptions/exception';
 import { forecast, isDate, ScheduledWork, todayInVietnam } from './capacity.math';
 
+type ProjectWork = {
+  id: string;
+  title: string;
+  description: string | null;
+  startDate: string | null;
+  dueDate: string | null;
+  content_hash: string | null;
+};
+
 @Injectable()
 export class CapacityService {
   constructor(private readonly db: DataSource) {}
   async authorize(projectId: string, userId: string, permission: string, tx = this.db.manager) {
-    const [project] = await tx.query(
-      `SELECT p.id,p.start_date::text AS "startDate",p.end_date::text AS "endDate" FROM projects p JOIN users u ON u.id=$2 AND u.is_active=true
+    const [project]: { id: string; startDate: string | null; endDate: string | null }[] =
+      await tx.query(
+        `SELECT p.id,p.start_date::text AS "startDate",p.end_date::text AS "endDate" FROM projects p JOIN users u ON u.id=$2 AND u.is_active=true
    WHERE p.id=$1 AND p.deleted_at IS NULL AND p.archived_at IS NULL AND (u.system_role='ADMIN' OR EXISTS(
     SELECT 1 FROM project_members pm JOIN role_permissions rp ON rp.role_id=pm.role_id JOIN permissions pe ON pe.id=rp.permission_id
     WHERE pm.project_id=p.id AND pm.user_id=u.id AND pe.code=$3))`,
-      [projectId, userId, permission],
-    );
+        [projectId, userId, permission],
+      );
     if (!project) throw new ForbiddenException('Active project permission required');
     return project;
   }
@@ -100,17 +110,18 @@ export class CapacityService {
     changes: ScheduledWork & { assigneeUserId?: string | null },
   ) {
     await this.authorize(projectId, userId, 'task.update');
-    const [task] = await this.db.query(
-      `SELECT t.id,t.start_date::text AS "startDate",t.due_date::text AS "dueDate",t.remaining_hours AS "remainingHours",t.estimated_hours AS "estimatedHours",t.assignee_user_id AS "assigneeUserId"
+    const [task]: (ScheduledWork & { id: string; assigneeUserId: string | null })[] =
+      await this.db.query(
+        `SELECT t.id,t.start_date::text AS "startDate",t.due_date::text AS "dueDate",t.remaining_hours AS "remainingHours",t.estimated_hours AS "estimatedHours",t.assignee_user_id AS "assigneeUserId"
     FROM tasks t WHERE t.id=$1 AND t.project_id=$2 AND t.deleted_at IS NULL`,
-      [taskId, projectId],
-    );
+        [taskId, projectId],
+      );
     if (!task) throw new NotFoundException('Task not found');
     const next = { ...task, ...changes };
     this.validate(next);
     if (!next.assigneeUserId)
       return { capacity: null, message: 'Choose an assignee to preview capacity.' };
-    const [member] = await this.db.query(
+    const [member]: unknown[] = await this.db.query(
       'SELECT 1 FROM project_members pm JOIN users u ON u.id=pm.user_id AND u.is_active=true WHERE pm.project_id=$1 AND pm.user_id=$2',
       [projectId, next.assigneeUserId],
     );
@@ -123,14 +134,14 @@ export class CapacityService {
   }
   async memberSuggestions(projectId: string, userId: string) {
     const project = await this.authorize(projectId, userId, 'project.manage_members');
-    const tasks = await this.db.query(
+    const tasks: ProjectWork[] = await this.db.query(
       `SELECT t.id,t.title,t.description,t.start_date::text AS "startDate",t.due_date::text AS "dueDate",st.content_hash
     FROM tasks t JOIN task_statuses status ON status.id=t.status_id LEFT JOIN task_skill_state st ON st.task_id=t.id
     WHERE t.project_id=$1 AND t.deleted_at IS NULL AND NOT status.is_done`,
       [projectId],
     );
     const current = tasks.filter(
-      (t: { title: string; description: string | null; content_hash: string }) =>
+      (t) =>
         t.content_hash ===
         createHash('sha256')
           .update(JSON.stringify([t.title, t.description ?? '']))
@@ -139,19 +150,19 @@ export class CapacityService {
     const requirements: { skillId: string; name: string; level: number }[] = current.length
       ? await this.db.query(
           `SELECT s.id AS "skillId",s.name,MAX(ts.required_level)::int AS level FROM task_skills ts JOIN skills s ON s.id=ts.skill_id WHERE ts.task_id=ANY($1::uuid[]) GROUP BY s.id`,
-          [current.map((t: { id: string }) => t.id)],
+          [current.map((t) => t.id)],
         )
       : [];
     const start =
       project.startDate ??
-      (tasks.length && tasks.every((t: ScheduledWork) => t.startDate)
-        ? tasks.map((t: ScheduledWork) => t.startDate).sort()[0]
+      (tasks.length && tasks.every((t) => t.startDate)
+        ? tasks.map((t) => t.startDate).sort()[0]
         : null);
     const end =
       project.endDate ??
-      (tasks.length && tasks.every((t: ScheduledWork) => t.dueDate)
+      (tasks.length && tasks.every((t) => t.dueDate)
         ? tasks
-            .map((t: ScheduledWork) => t.dueDate)
+            .map((t) => t.dueDate)
             .sort()
             .at(-1)
         : null);
@@ -252,13 +263,14 @@ export class CapacityService {
       start,
       end,
     );
-    const [counts] = await this.db.query(
-      `SELECT COUNT(*) FILTER(WHERE t.assignee_user_id IS NULL)::int AS unassigned,
+    const [counts]: { unassigned: number; overdue: number; missingSchedule: number }[] =
+      await this.db.query(
+        `SELECT COUNT(*) FILTER(WHERE t.assignee_user_id IS NULL)::int AS unassigned,
     COUNT(*) FILTER(WHERE t.due_date<$2::date)::int AS overdue,
     COUNT(*) FILTER(WHERE t.start_date IS NULL OR t.due_date IS NULL OR COALESCE(t.remaining_hours,t.estimated_hours) IS NULL)::int AS "missingSchedule"
     FROM tasks t JOIN task_statuses s ON s.id=t.status_id WHERE t.project_id=$1 AND t.deleted_at IS NULL AND NOT s.is_done`,
-      [projectId, start],
-    );
+        [projectId, start],
+      );
     return {
       startDate: start,
       endDate: end,

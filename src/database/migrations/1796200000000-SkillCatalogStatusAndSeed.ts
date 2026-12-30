@@ -145,7 +145,9 @@ export class SkillCatalogStatusAndSeed1796200000000 implements MigrationInterfac
         name,
         category,
       ]);
-      const [skill] = await q.query('SELECT id FROM skills WHERE lower(name) = lower($1)', [name]);
+      const [skill] = (await q.query('SELECT id FROM skills WHERE lower(name) = lower($1)', [
+        name,
+      ])) as { id: string }[];
       for (const alias of new Set([name.toLowerCase(), ...aliases])) {
         await q.query(
           'INSERT INTO skill_aliases(alias, skill_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',

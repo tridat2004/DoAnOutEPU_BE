@@ -149,12 +149,8 @@ export async function seedScenario(db: DataSource) {
     const viewer = await tx.findOneByOrFail(User, { username: 'viewer' });
     const roles = new Map((await tx.find(Role)).map((r) => [r.code, r]));
     const users = new Map<string, User>();
-    const catalog = new Map<string, string>(
-      (await tx.query('SELECT id,name FROM skills')).map((s: { id: string; name: string }) => [
-        s.name,
-        s.id,
-      ]),
-    );
+    const skillRows: { id: string; name: string }[] = await tx.query('SELECT id,name FROM skills');
+    const catalog = new Map<string, string>(skillRows.map((s) => [s.name, s.id]));
     for (const [key, fullName, skills, level, hours] of people) {
       if (await tx.findOneBy(User, { username: 'demo.' + key }))
         throw new Error('Demo account already exists: ' + key);
@@ -330,7 +326,7 @@ if (require.main === module)
     } finally {
       if (dataSource.isInitialized) await dataSource.destroy();
     }
-  })().catch((e) => {
+  })().catch((e: Error) => {
     console.error(e.message);
     process.exitCode = 1;
   });

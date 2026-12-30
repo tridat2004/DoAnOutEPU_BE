@@ -14,6 +14,7 @@ import { firstValueFrom } from 'rxjs';
 import { isAxiosError } from 'axios';
 import { createHash } from 'crypto';
 import { User } from '../users/entities/user.entity';
+import { SystemRole } from '../auth/constants/system-role.constant';
 import { TalentService } from '../talent/talent.service';
 import { SkillChoiceDto } from '../talent/talent.dto';
 import { SaveTaskSkillsDto, SuggestTaskSkillsDto } from './task-skills.dto';
@@ -25,22 +26,21 @@ export const contentVersion = (task: TaskContent) =>
     .digest('hex');
 export function validateSuggestions(value: unknown, catalog: { id: string }[]): SkillChoiceDto[] {
   const skills = (value as { skills?: unknown })?.skills;
+  const isValid = (s: Partial<SkillChoiceDto> | null) =>
+    !!s &&
+    typeof s === 'object' &&
+    catalog.some((c) => c.id === s.skillId) &&
+    Number.isInteger(s.level) &&
+    s.level! >= 1 &&
+    s.level! <= 5;
   if (
     !Array.isArray(skills) ||
     skills.length > 20 ||
-    !skills.every(
-      (s) =>
-        s &&
-        typeof s === 'object' &&
-        catalog.some((c) => c.id === s.skillId) &&
-        Number.isInteger(s.level) &&
-        s.level >= 1 &&
-        s.level <= 5,
-    ) ||
-    new Set(skills.map((s) => s.skillId)).size !== skills.length
+    !skills.every(isValid) ||
+    new Set((skills as SkillChoiceDto[]).map((s) => s.skillId)).size !== skills.length
   )
     throw new BadGatewayException('Invalid task skills from AI');
-  return skills.map((s) => ({ skillId: s.skillId, level: s.level }));
+  return (skills as SkillChoiceDto[]).map((s) => ({ skillId: s.skillId, level: s.level }));
 }
 @Injectable()
 export class TaskSkillsService {
@@ -54,8 +54,8 @@ export class TaskSkillsService {
   async authorize(tx: EntityManager, projectId: string, userId: string, permissions: string[]) {
     const user = await tx.findOneBy(User, { id: userId, isActive: true });
     if (!user) throw new ForbiddenException('Active account required');
-    if (user.systemRole === 'ADMIN') return;
-    const rows = await tx.query(
+    if (user.systemRole === SystemRole.ADMIN) return;
+    const rows: unknown[] = await tx.query(
       `SELECT 1 FROM project_members pm
       JOIN role_permissions rp ON rp.role_id=pm.role_id JOIN permissions p ON p.id=rp.permission_id
       WHERE pm.project_id=$1 AND pm.user_id=$2 AND p.code=ANY($3::text[]) LIMIT 1`,
@@ -75,7 +75,10 @@ export class TaskSkillsService {
     return task;
   }
   async readState(tx: EntityManager, taskId: string, task: TaskContent) {
-    const [state] = await tx.query('SELECT * FROM task_skill_state WHERE task_id=$1', [taskId]);
+    const [state]: { revision: number; content_hash: string | null }[] = await tx.query(
+      'SELECT * FROM task_skill_state WHERE task_id=$1',
+      [taskId],
+    );
     const skills: (SkillChoiceDto & { name: string })[] = await tx.query(
       `SELECT ts.skill_id AS "skillId",ts.required_level AS level,s.name
       FROM task_skills ts JOIN skills s ON s.id=ts.skill_id WHERE ts.task_id=$1 ORDER BY s.name`,
@@ -152,10 +155,11 @@ export class TaskSkillsService {
       throw new HttpException('Task skills are already being analyzed.', 429);
     this.pending.add(taskId);
     try {
-      const [cached] = await this.db.query(
-        'SELECT suggestions_key,suggestions_json FROM task_skill_state WHERE task_id=$1',
-        [taskId],
-      );
+      const [cached]: { suggestions_key: string | null; suggestions_json: unknown }[] =
+        await this.db.query(
+          'SELECT suggestions_key,suggestions_json FROM task_skill_state WHERE task_id=$1',
+          [taskId],
+        );
       let skills: SkillChoiceDto[];
       const hit = !dto.force && cached?.suggestions_key === key;
       if (hit) skills = validateSuggestions({ skills: cached.suggestions_json }, catalog);

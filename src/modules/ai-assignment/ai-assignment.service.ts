@@ -20,6 +20,13 @@ import {
 /** Longer than LLM_TOTAL_TIMEOUT_SECONDS (60s) in the AI service, so its retries can finish or fail first. */
 const AI_ONE_SHOT_TIMEOUT_MS = 75000;
 
+type ProjectDashboard = Awaited<ReturnType<DashboardService['getProjectDashboard']>>['data'];
+
+function describeFailure(error: unknown) {
+  const failure = error as { message?: string; response?: { status?: number; data?: unknown } };
+  return `${failure?.response?.status ?? failure?.message} ${JSON.stringify(failure?.response?.data ?? '')}`;
+}
+
 @Injectable()
 export class AiAssignmentService {
   private readonly logger = new Logger(AiAssignmentService.name);
@@ -65,7 +72,7 @@ export class AiAssignmentService {
       data: result,
     });
   }
-  private buildProjectSummaryPayload(dashboardData: any): AiProjectSummaryPayload {
+  private buildProjectSummaryPayload(dashboardData: ProjectDashboard): AiProjectSummaryPayload {
     return {
       project: {
         id: dashboardData.project.id,
@@ -75,18 +82,18 @@ export class AiAssignmentService {
       },
       taskSummary: {
         totalTasks: dashboardData.taskSummary.totalTasks,
-        byStatus: dashboardData.taskSummary.byStatus.map((item: any) => ({
+        byStatus: dashboardData.taskSummary.byStatus.map((item) => ({
           code: item.code,
           name: item.name,
           count: item.count,
         })),
       },
-      prioritySummary: dashboardData.prioritySummary.map((item: any) => ({
+      prioritySummary: dashboardData.prioritySummary.map((item) => ({
         code: item.code,
         name: item.name,
         count: item.count,
       })),
-      workloadSummary: dashboardData.workloadSummary.map((item: any) => ({
+      workloadSummary: dashboardData.workloadSummary.map((item) => ({
         fullName: item.user.fullName,
         role: item.role.code,
         totalAssignedTasks: item.workload.totalAssignedTasks,
@@ -107,18 +114,18 @@ export class AiAssignmentService {
                 dashboardData.aiUsageSummary.latestRecommendation.recommendedUser.fullName,
               finalScore: dashboardData.aiUsageSummary.latestRecommendation.finalScore,
               reasonText: dashboardData.aiUsageSummary.latestRecommendation.reasonText,
-              createdAt: dashboardData.aiUsageSummary.latestRecommendation.createdAt,
+              createdAt: dashboardData.aiUsageSummary.latestRecommendation.createdAt.toISOString(),
             }
           : null,
       },
-      recentActivities: dashboardData.recentActivities.map((item: any) => ({
+      recentActivities: dashboardData.recentActivities.map((item) => ({
         fieldName: item.fieldName,
         oldValue: item.oldValue,
         newValue: item.newValue,
         taskCode: item.task.taskCode,
         taskTitle: item.task.title,
         changedByFullName: item.changedBy.fullName,
-        createdAt: item.createdAt,
+        createdAt: item.createdAt.toISOString(),
       })),
     };
   }
@@ -143,10 +150,8 @@ export class AiAssignmentService {
       );
 
       return response.data;
-    } catch (error: any) {
-      this.logger.warn(
-        `AI project summary failed: ${error?.response?.status ?? error?.message} ${JSON.stringify(error?.response?.data ?? '')}`,
-      );
+    } catch (error) {
+      this.logger.warn(`AI project summary failed: ${describeFailure(error)}`);
       throw AppErrors.aiAssignment.projectSummaryFailed().causedBy(error);
     }
   }
@@ -197,7 +202,7 @@ export class AiAssignmentService {
     });
   }
   private buildProjectRiskSummaryPayload(
-    dashboardData: any,
+    dashboardData: ProjectDashboard,
     tasks: Task[],
   ): AiProjectRiskSummaryPayload {
     return {
@@ -209,18 +214,18 @@ export class AiAssignmentService {
       },
       taskSummary: {
         totalTasks: dashboardData.taskSummary.totalTasks,
-        byStatus: dashboardData.taskSummary.byStatus.map((item: any) => ({
+        byStatus: dashboardData.taskSummary.byStatus.map((item) => ({
           code: item.code,
           name: item.name,
           count: item.count,
         })),
       },
-      prioritySummary: dashboardData.prioritySummary.map((item: any) => ({
+      prioritySummary: dashboardData.prioritySummary.map((item) => ({
         code: item.code,
         name: item.name,
         count: item.count,
       })),
-      workloadSummary: dashboardData.workloadSummary.map((item: any) => ({
+      workloadSummary: dashboardData.workloadSummary.map((item) => ({
         fullName: item.user.fullName,
         role: item.role.code,
         totalAssignedTasks: item.workload.totalAssignedTasks,
@@ -232,14 +237,14 @@ export class AiAssignmentService {
         dueToday: dashboardData.dueSummary.dueToday,
         dueThisWeek: dashboardData.dueSummary.dueThisWeek,
       },
-      recentActivities: dashboardData.recentActivities.map((item: any) => ({
+      recentActivities: dashboardData.recentActivities.map((item) => ({
         fieldName: item.fieldName,
         oldValue: item.oldValue,
         newValue: item.newValue,
         taskCode: item.task.taskCode,
         taskTitle: item.task.title,
         changedByFullName: item.changedBy.fullName,
-        createdAt: item.createdAt,
+        createdAt: item.createdAt.toISOString(),
       })),
       tasks: tasks.map((task) => ({
         id: task.id,
@@ -279,10 +284,8 @@ export class AiAssignmentService {
       );
 
       return response.data;
-    } catch (error: any) {
-      this.logger.warn(
-        `AI project risk failed: ${error?.response?.status ?? error?.message} ${JSON.stringify(error?.response?.data ?? '')}`,
-      );
+    } catch (error) {
+      this.logger.warn(`AI project risk failed: ${describeFailure(error)}`);
       throw AppErrors.aiAssignment.projectRiskSummaryFailed().causedBy(error);
     }
   }

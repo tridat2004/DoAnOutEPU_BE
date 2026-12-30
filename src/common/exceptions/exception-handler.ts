@@ -1,4 +1,5 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
+import { inspect } from 'node:util';
 import { Request, Response } from 'express';
 import { AppErrors, AppException, fromAppException, normalizeHttpException } from './exception';
 
@@ -15,7 +16,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       const cause = exception.cause ?? exception;
       this.logger.error(
         `${exception.getStatus()} on ${req.method} ${req.path}: ${exception.message}`,
-        cause instanceof Error ? cause.stack : String(cause),
+        cause instanceof Error ? cause.stack : inspect(cause),
       );
     }
 

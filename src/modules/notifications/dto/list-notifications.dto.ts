@@ -16,7 +16,7 @@ export class ListNotificationsDto {
   limit?: number = 20;
 
   @IsOptional()
-  @Transform(({ value }) => {
+  @Transform(({ value }: { value: unknown }) => {
     if (value === undefined) return undefined;
     if (value === 'true') return true;
     if (value === 'false') return false;

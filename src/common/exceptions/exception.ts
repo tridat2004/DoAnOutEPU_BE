@@ -1180,7 +1180,7 @@ function flattenValidationErrors(errors: ValidationError[], parentPath = ''): Va
 }
 
 function getDefaultHttpMessage(status: number): string {
-  switch (status) {
+  switch (status as HttpStatus) {
     case HttpStatus.NOT_FOUND:
       return APP_ERROR_DEFINITIONS.common.notFound.message;
     case HttpStatus.INTERNAL_SERVER_ERROR:
@@ -1196,7 +1196,7 @@ function getHttpErrorCode(status: number, rawError?: string): string {
     return normalized;
   }
 
-  switch (status) {
+  switch (status as HttpStatus) {
     case HttpStatus.BAD_REQUEST:
       return 'BAD_REQUEST';
     case HttpStatus.UNAUTHORIZED:

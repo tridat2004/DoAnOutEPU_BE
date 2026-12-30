@@ -1,5 +1,6 @@
 import { CapacityForecast } from '../capacity/capacity.math';
 import { BadGatewayException, ConflictException } from '@nestjs/common';
+import { SystemRole } from '../auth/constants/system-role.constant';
 import { ProjectMember } from '../projects/entities/project-member.entity';
 
 export interface RankedCandidate {
@@ -32,7 +33,7 @@ export interface Ranking {
 export function isEligible(member: ProjectMember): boolean {
   return (
     !!member.user?.isActive &&
-    (member.user.systemRole === 'ADMIN' ||
+    (member.user.systemRole === SystemRole.ADMIN ||
       !!member.role?.rolePermissions?.some((rp) => rp.permission.code === 'task.update'))
   );
 }
@@ -80,14 +81,15 @@ export function validateRanking(value: unknown, eligibleIds: string[]): Ranking 
     seen.add(row.userId);
     previous = row.finalScore;
   }
+  const best = rows[0] as RankedCandidate;
   if (
-    value.recommendedUserId !== rows[0].userId ||
-    value.finalScore !== rows[0].finalScore ||
-    value.reasonText !== rows[0].reasonText
+    value.recommendedUserId !== best.userId ||
+    value.finalScore !== best.finalScore ||
+    value.reasonText !== best.reasonText
   )
     return invalid();
-  const winnerBreakdown = rows[0].scoreBreakdownJson as Record<string, number>;
-  const rootBreakdown = value.scoreBreakdownJson as Record<string, number>;
+  const winnerBreakdown = best.scoreBreakdownJson;
+  const rootBreakdown = value.scoreBreakdownJson;
   if (components.some((key) => rootBreakdown[key] !== winnerBreakdown[key])) return invalid();
   return value as unknown as Ranking;
 }

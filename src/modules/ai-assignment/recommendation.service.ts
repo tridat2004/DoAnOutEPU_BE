@@ -29,6 +29,7 @@ import { AiAssignmentLog } from './entities/ai-assignment-log.entity';
 import { Notification } from '../notifications/entities/notification.entity';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
+import { SystemRole } from '../auth/constants/system-role.constant';
 import { AppException } from '../../common/exceptions/exception';
 import { successResponse } from '../../common/response';
 import { CandidateSnapshot, checkAssignmentVersion, isEligible } from './recommendation.contract';
@@ -83,7 +84,7 @@ export class RecommendationService {
   private async authorize(manager: EntityManager, projectId: string, actorId: string) {
     const actor = await manager.findOneBy(User, { id: actorId, isActive: true });
     if (!actor) throw new ForbiddenException('Active account required');
-    if (actor.systemRole !== 'ADMIN') {
+    if (actor.systemRole !== SystemRole.ADMIN) {
       const membership = (await this.members(manager, projectId)).find(
         (m) => m.user.id === actorId,
       );

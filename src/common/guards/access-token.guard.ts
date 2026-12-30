@@ -23,7 +23,8 @@ export class AccessTokenGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest<Request>();
-    const accessToken = request.cookies?.access_token;
+    const accessToken = (request.cookies as Record<string, string | undefined> | undefined)
+      ?.access_token;
 
     if (!accessToken) {
       throw AppErrors.auth.accessTokenMissing();

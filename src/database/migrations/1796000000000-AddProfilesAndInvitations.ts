@@ -26,10 +26,10 @@ export class AddProfilesAndInvitations1796000000000 implements MigrationInterfac
       ['Testing', 'QA', []],
     ];
     for (const [name, category, aliases] of catalog) {
-      const [skill] = await q.query(
+      const [skill] = (await q.query(
         'INSERT INTO skills(name,category) VALUES ($1,$2) RETURNING id',
         [name, category],
-      );
+      )) as { id: string }[];
       for (const alias of [name.toLowerCase(), ...aliases])
         await q.query('INSERT INTO skill_aliases(alias,skill_id) VALUES ($1,$2)', [
           alias,

@@ -34,7 +34,7 @@ export class NotificationsService {
   async createNotification(userId: string, input: CreateNotificationInput) {
     try {
       const notification = this.notificationRepository.create({
-        user: { id: userId } as any,
+        user: { id: userId },
         type: input.type,
         title: input.title,
         message: input.message,

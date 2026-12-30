@@ -1,11 +1,11 @@
 ﻿import { Transform } from 'class-transformer';
 import { IsDateString, IsOptional, IsString, Length, Matches } from 'class-validator';
 export class ProjectDraftDto {
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @Length(1, 150)
   name!: string;
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @Length(1, 8000)
   idea!: string;

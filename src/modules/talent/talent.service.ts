@@ -5,11 +5,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { User } from '../users/entities/user.entity';
 import { UserSkill } from '../ai-assignment/entities/user-skill.entity';
 import { ProjectMember } from '../projects/entities/project-member.entity';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
+import { SystemRole } from '../auth/constants/system-role.constant';
 import { assertSkillEditor } from './talent.policy';
 import { NewSkillDto, SaveProfileDto, SkillChoiceDto } from './talent.dto';
 export type CatalogSkill = {
@@ -19,19 +20,33 @@ export type CatalogSkill = {
   status?: 'approved' | 'pending';
   aliases: string[];
 };
+type SkillRow = Omit<CatalogSkill, 'aliases'>;
+type DirectoryPerson = {
+  id: string;
+  fullName: string;
+  username: string;
+  email: string;
+  isActive: boolean;
+  systemRole: SystemRole;
+  bio: string;
+  availabilityHours: number | null;
+  projectCount: number;
+  openTasks: number;
+  skills: { id: string; name: string; level: number }[];
+};
 @Injectable()
 export class TalentService {
   constructor(private readonly db: DataSource) {}
   async directory(actorId: string, keyword = '', page = 1, limit = 20) {
     const actor = await this.db.manager.findOneBy(User, { id: actorId, isActive: true });
     if (!actor) throw new ForbiddenException('Active account required');
-    const [manager] = await this.db.query(
+    const [manager]: unknown[] = await this.db.query(
       `SELECT 1 FROM project_members m JOIN projects p ON p.id=m.project_id
       JOIN role_permissions rp ON rp.role_id=m.role_id JOIN permissions perm ON perm.id=rp.permission_id
       WHERE m.user_id=$1 AND p.deleted_at IS NULL AND p.archived_at IS NULL AND perm.code='project.manage_members' LIMIT 1`,
       [actorId],
     );
-    const all = actor.systemRole === 'ADMIN' || !!manager;
+    const all = actor.systemRole === SystemRole.ADMIN || !!manager;
     const where = `(u.is_active=true OR $2) AND ($2 OR u.id=$1 OR EXISTS(
       SELECT 1 FROM project_members me JOIN project_members peer ON peer.project_id=me.project_id
       JOIN projects p ON p.id=me.project_id WHERE me.user_id=$1 AND peer.user_id=u.id AND p.deleted_at IS NULL AND p.archived_at IS NULL))
@@ -39,11 +54,11 @@ export class TalentService {
         SELECT 1 FROM user_skills us JOIN skills sk ON sk.id=us.catalog_id WHERE us.user_id=u.id AND sk.name ILIKE $3))`;
     const args = [actorId, all, '%' + keyword.trim().replace(/[%_\\]/g, '\\$&') + '%'];
     return this.db.transaction('REPEATABLE READ', async (tx) => {
-      const [{ total }] = await tx.query(
+      const [{ total }]: { total: number }[] = await tx.query(
         'SELECT count(*)::int AS total FROM users u WHERE ' + where,
         args,
       );
-      const items = await tx.query(
+      const items: DirectoryPerson[] = await tx.query(
         `SELECT u.id,u.full_name AS "fullName",u.username,u.email,u.is_active AS "isActive",u.system_role AS "systemRole",
         COALESCE(up.bio,'') AS bio,up.availability_hours AS "availabilityHours",
         (SELECT count(*)::int FROM project_members pm JOIN projects p ON p.id=pm.project_id WHERE pm.user_id=u.id AND p.deleted_at IS NULL AND p.archived_at IS NULL) AS "projectCount",
@@ -68,7 +83,7 @@ export class TalentService {
     );
   }
   async findCatalogSkill(name: string): Promise<CatalogSkill | null> {
-    const [skill] = await this.db.query(
+    const [skill]: CatalogSkill[] = await this.db.query(
       'SELECT s.* FROM skills s JOIN skill_aliases a ON a.skill_id=s.id WHERE a.alias=$1 LIMIT 1',
       [name.toLowerCase()],
     );
@@ -76,7 +91,7 @@ export class TalentService {
   }
   async createSkill(dto: NewSkillDto) {
     return this.db.transaction(async (tx) => {
-      const [existing] = await tx.query(
+      const [existing]: SkillRow[] = await tx.query(
         'SELECT s.* FROM skills s JOIN skill_aliases a ON a.skill_id=s.id WHERE a.alias=$1',
         [dto.name.toLowerCase()],
       );
@@ -85,9 +100,10 @@ export class TalentService {
         dto.name,
         dto.category,
       ]);
-      const [skill] = await tx.query('SELECT * FROM skills WHERE lower(name)=lower($1)', [
-        dto.name,
-      ]);
+      const [skill]: SkillRow[] = await tx.query(
+        'SELECT * FROM skills WHERE lower(name)=lower($1)',
+        [dto.name],
+      );
       await tx.query(
         'INSERT INTO skill_aliases(alias,skill_id) VALUES ($1,$2) ON CONFLICT DO NOTHING',
         [dto.name.toLowerCase(), skill.id],
@@ -148,9 +164,10 @@ export class TalentService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!user) throw new NotFoundException('User not found');
-      const [profile] = await tx.query('SELECT version FROM user_profiles WHERE user_id=$1', [
-        userId,
-      ]);
+      const [profile]: { version: number }[] = await tx.query(
+        'SELECT version FROM user_profiles WHERE user_id=$1',
+        [userId],
+      );
       if ((profile?.version ?? 0) !== dto.version)
         throw new ConflictException('Profile changed in another session. Reload before saving.');
       const skills = await this.validateSkills(dto.skills, tx);
@@ -177,8 +194,8 @@ export class TalentService {
   }
   async readableSkills(userId: string, actor: AuthenticatedUser) {
     if (!actor?.isActive) throw new ForbiddenException();
-    if (actor.id !== userId && actor.systemRole !== 'ADMIN') {
-      const [shared] = await this.db.query(
+    if (actor.id !== userId && actor.systemRole !== SystemRole.ADMIN) {
+      const [shared]: unknown[] = await this.db.query(
         `SELECT 1 FROM project_members a JOIN project_members b ON a.project_id=b.project_id JOIN projects p ON p.id=a.project_id WHERE a.user_id=$1 AND b.user_id=$2 AND p.deleted_at IS NULL LIMIT 1`,
         [actor.id, userId],
       );
@@ -203,7 +220,7 @@ export class TalentService {
     const catalog =
       operation === 'delete'
         ? null
-        : actor.systemRole === 'ADMIN'
+        : actor.systemRole === SystemRole.ADMIN
           ? await this.createSkill({ name: name!, category: 'Other' })
           : await this.findCatalogSkill(name!);
     if (operation !== 'delete' && !catalog)
@@ -219,14 +236,14 @@ export class TalentService {
     return this.save(userId, { ...profile, skills }, actor);
   }
   async authorizeProject(projectId: string, actor: AuthenticatedUser, manager = this.db.manager) {
-    const [project] = await manager.query(
+    const [project]: { id: string; name: string }[] = await manager.query(
       'SELECT id,name FROM projects WHERE id=$1 AND deleted_at IS NULL AND archived_at IS NULL',
       [projectId],
     );
     if (!project) throw new NotFoundException('Active project not found');
     const user = await manager.findOneBy(User, { id: actor.id, isActive: true });
     if (!user) throw new ForbiddenException();
-    if (user.systemRole !== 'ADMIN') {
+    if (user.systemRole !== SystemRole.ADMIN) {
       const member = await manager.findOne(ProjectMember, {
         where: { project: { id: projectId }, user: { id: actor.id } },
         relations: { role: { rolePermissions: { permission: true } } },
