@@ -450,27 +450,13 @@ export class TaskCommentsService {
     }
 
     try {
-      const existing = await this.taskCommentReactionRepository.findOne({
-        where: {
-          comment: { id: comment.id },
-          user: { id: user.id },
-          emoji: dto.emoji,
-        },
-        relations: {
-          user: true,
-          comment: true,
-        },
-      });
-
-      if (!existing) {
-        const reaction = this.taskCommentReactionRepository.create({
-          comment,
-          user,
-          emoji: dto.emoji,
-        });
-
-        await this.taskCommentReactionRepository.save(reaction);
-      }
+      // The unique constraint decides, so the same reaction sent twice at once is saved only once.
+      await this.taskCommentReactionRepository
+        .createQueryBuilder()
+        .insert()
+        .values({ comment: { id: comment.id }, user: { id: user.id }, emoji: dto.emoji })
+        .orIgnore()
+        .execute();
 
       const freshComment = await this.findCommentOrThrow(projectId, taskId, commentId);
 
