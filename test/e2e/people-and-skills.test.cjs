@@ -214,3 +214,54 @@ test('member search and suggestions rank by the skills open tasks need', async (
   assert.deepEqual([found.id, found.alreadyMember], [strong.me.id, false]);
   assert.deepEqual(await ok(t.as.manager.get(`${p.url}/member-candidates?keyword=a`)), []);
 });
+
+test('one pending invitation per email and project, even when requests race; revoking or expiry allows another', async () => {
+  const p = await t.newProject();
+  const email = `${t.unique('once').toLowerCase()}@example.test`;
+  const url = `${p.url}/invitations`;
+  const send = (who = t.as.manager, to = url) => who.post(to, { email, roleId: t.roles.member, skills: [] });
+  const mails = () => t.smtp.mails.filter((m) => m.to.includes(email)).length;
+  const results = await Promise.all([send(), send(t.as.padmin), send(), send(t.as.padmin), send()]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [201, 409, 409, 409, 409]);
+  await fails(send(), 409, 'INVITATION_ALREADY_PENDING');
+  assert.equal(mails(), 1);
+  const [pending] = await ok(t.as.manager.get(url));
+  await ok(t.as.manager.delete(`${url}/${pending.id}`));
+  const { id } = await ok(send());
+  await t.db.query("UPDATE project_invitations SET expires_at=now()-interval '1 second' WHERE id=$1", [id]);
+  await ok(send());
+  await ok(send(t.as.manager, `${(await t.newProject()).url}/invitations`)); // other projects are separate
+  assert.equal(mails(), 4);
+});
+
+test('a failed mail does not block the next try', async () => {
+  const p = await t.newProject();
+  const send = () => t.as.manager.post(`${p.url}/invitations`, { email: `${p.id}@example.test`, roleId: t.roles.member, skills: [] });
+  t.smtp.state.reject = true;
+  for (let i = 0; i < 6; i++) await fails(send(), 503);
+  t.smtp.state.reject = false;
+  await ok(send());
+});
+
+test('invitation mails are capped per sender and per address, also in a project the sender made', async () => {
+  const limit = process.env.INVITATIONS_PER_DAY;
+  const user = await t.newUser();
+  const own = await ok(user.post('/projects', { name: 'Own', projectKey: t.unique('OWN').toUpperCase().slice(0, 10) }));
+  const url = `/projects/${own.id}/invitations`;
+  const send = (email, who = user) => who.post(url, { email, roleId: t.roles.member, skills: [] });
+  const name = () => `${t.unique('cap').toLowerCase()}@example.test`;
+  process.env.INVITATIONS_PER_DAY = '3';
+  try {
+    const results = await Promise.all(Array.from({ length: 6 }, () => send(name())));
+    assert.deepEqual(results.map((r) => r.status).sort(), [201, 201, 201, 429, 429, 429]);
+    for (const { id } of await ok(user.get(url))) await ok(user.delete(`${url}/${id}`));
+    await fails(send(name()), 429, 'INVITATION_DAILY_LIMIT'); // revoking does not give mails back
+    await ok(send(name(), t.as.sysadmin)); // other people have their own allowance
+    await t.db.query("UPDATE project_invitations SET created_at=now()-interval '25 hours' WHERE invited_by=$1", [user.me.id]);
+    await ok(send(name()));
+  } finally { process.env.INVITATIONS_PER_DAY = limit; }
+  const target = name();
+  for (let i = 0; i < 5; i++) await ok(user.delete(`${url}/${(await ok(send(target))).id}`));
+  await fails(send(target), 429, 'INVITATION_RECIPIENT_LIMIT');
+  await fails(send(target, t.as.sysadmin), 429, 'INVITATION_RECIPIENT_LIMIT');
+});

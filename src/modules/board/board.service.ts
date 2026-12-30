@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '../../common/utils/db-error.util';
 import { isDoneName } from '../tasks/done-status';
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
@@ -185,6 +186,7 @@ export class BoardService {
       return this.getBoard(projectId, board.id);
     } catch (error) {
       if (error instanceof AppException) throw error;
+      if (isUniqueViolation(error)) throw AppErrors.task.boardAlreadyExists();
       throw AppErrors.task.boardUpdateFailed().causedBy(error);
     }
   }
@@ -208,7 +210,12 @@ export class BoardService {
     if (duplicate) throw AppErrors.task.boardAlreadyExists();
 
     board.name = name;
-    await this.boardRepository.save(board);
+    try {
+      await this.boardRepository.save(board);
+    } catch (error) {
+      if (isUniqueViolation(error)) throw AppErrors.task.boardAlreadyExists();
+      throw AppErrors.task.boardUpdateFailed().causedBy(error);
+    }
     await this.activityService.log({
       actor,
       project,
@@ -318,6 +325,7 @@ export class BoardService {
       });
     } catch (error) {
       if (error instanceof AppException) throw error;
+      if (isUniqueViolation(error)) throw AppErrors.task.boardColumnAlreadyExists();
       throw AppErrors.task.boardUpdateFailed().causedBy(error);
     }
   }
@@ -373,7 +381,12 @@ export class BoardService {
           await manager.save(TaskStatus, column.status);
         }
       }
-      await manager.save(BoardColumn, column);
+      try {
+        await manager.save(BoardColumn, column);
+      } catch (error) {
+        if (isUniqueViolation(error)) throw AppErrors.task.boardColumnAlreadyExists();
+        throw AppErrors.task.boardUpdateFailed().causedBy(error);
+      }
       await this.activityService.log(
         {
           actor,

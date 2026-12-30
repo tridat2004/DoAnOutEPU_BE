@@ -18,6 +18,8 @@ import { AcceptInviteDto, InviteDto } from './talent.dto';
 import { TalentService } from './talent.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { InvitationMailService } from './invitation-mail.service';
+import { AppErrors } from '../../common/exceptions/exception';
+const MAX_MAILS_PER_ADDRESS_PER_DAY = 5;
 export const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
 type Invitation = {
   id: string;
@@ -53,17 +55,21 @@ export class InvitationsService {
     const role = await this.db.manager.findOneBy(Role, { id: dto.roleId });
     if (!role) throw new BadRequestException('Invalid project role');
     const token = randomBytes(32).toString('hex');
-    const [invite] = await this.db.query(
-      `INSERT INTO project_invitations(project_id,email,role_id,invited_by,token_hash,proposed_skills,expires_at) VALUES ($1,$2,$3,$4,$5,$6,now()+interval '7 days') RETURNING id`,
-      [
-        projectId,
-        email,
-        role.id,
-        actor.id,
-        tokenHash(token),
-        JSON.stringify(skills.map(({ skillId, level }) => ({ skillId, level }))),
-      ],
-    );
+    const invite = await this.db.transaction(async (tx) => {
+      await this.assertCanInvite(tx, projectId, email, actor.id);
+      const [row]: { id: string }[] = await tx.query(
+        `INSERT INTO project_invitations(project_id,email,role_id,invited_by,token_hash,proposed_skills,expires_at) VALUES ($1,$2,$3,$4,$5,$6,now()+interval '7 days') RETURNING id`,
+        [
+          projectId,
+          email,
+          role.id,
+          actor.id,
+          tokenHash(token),
+          JSON.stringify(skills.map(({ skillId, level }) => ({ skillId, level }))),
+        ],
+      );
+      return row;
+    });
     try {
       await this.mail.send(email, project.name, token, {
         inviter: actor.fullName,
@@ -80,6 +86,40 @@ export class InvitationsService {
       invite.id,
     ]);
     return { id: invite.id, email, deliveryStatus: 'sent' };
+  }
+  /**
+   * Any signed-in person can create a project and invite from it, so mails are capped per sender and
+   * per recipient. Revoked invitations still count: their mail was sent.
+   */
+  private async assertCanInvite(
+    tx: EntityManager,
+    projectId: string,
+    email: string,
+    inviterId: string,
+  ) {
+    // Requests from one sender or to one address wait here, so each sees the invitations before it.
+    // Always sender first, then address: a fixed order cannot deadlock.
+    for (const key of [`invite:from:${inviterId}`, `invite:to:${email}`])
+      await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [key]);
+
+    // A row stuck in 'pending' means the server stopped while sending; it must not block for a week.
+    const [pending]: unknown[] = await tx.query(
+      `SELECT 1 FROM project_invitations WHERE project_id=$1 AND email=$2 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now()
+        AND (delivery_status='sent' OR created_at>now()-interval '2 minutes') LIMIT 1`,
+      [projectId, email],
+    );
+    if (pending) throw AppErrors.invitation.alreadyPending();
+
+    const [sent]: { byInviter: number; toEmail: number }[] = await tx.query(
+      `SELECT count(*) FILTER (WHERE invited_by=$1)::int AS "byInviter", count(*) FILTER (WHERE email=$2)::int AS "toEmail"
+         FROM project_invitations
+        WHERE (invited_by=$1 OR email=$2) AND created_at>now()-interval '1 day' AND delivery_status<>'failed'`,
+      [inviterId, email],
+    );
+    if (sent.byInviter >= (Number(process.env.INVITATIONS_PER_DAY) || 20))
+      throw AppErrors.invitation.dailyLimit();
+    if (sent.toEmail >= MAX_MAILS_PER_ADDRESS_PER_DAY)
+      throw AppErrors.invitation.recipientDailyLimit();
   }
   async list(projectId: string, actor: AuthenticatedUser) {
     await this.talent.authorizeProject(projectId, actor);

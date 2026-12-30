@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '../../common/utils/db-error.util';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -149,6 +150,7 @@ export class ProjectMembersService {
         },
       });
     } catch (error) {
+      if (isUniqueViolation(error)) throw AppErrors.project.memberAlreadyExists();
       throw AppErrors.project.memberCreationFailed().causedBy(error);
     }
   }

@@ -1,3 +1,4 @@
+import { isDuplicateOf } from '../../common/utils/db-error.util';
 import { containsPattern } from '../../common/utils/like.util';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -158,19 +159,31 @@ export class UsersService {
   }
 
   async updateStatus(userId: string, isActive: boolean) {
-    const user = await this.findById(userId);
-    if (!user) throw AppErrors.users.userNotFound();
-
-    user.isActive = isActive;
-    return this.userRepository.save(user);
+    return this.updateAccess(userId, { isActive });
   }
 
   async updateSystemRole(userId: string, systemRole: SystemRole) {
-    const user = await this.findById(userId);
-    if (!user) throw AppErrors.users.userNotFound();
+    return this.updateAccess(userId, { systemRole });
+  }
 
-    user.systemRole = systemRole;
-    return this.userRepository.save(user);
+  /** Locks the active admins first, so two admins removing each other cannot leave the system without one. */
+  private updateAccess(userId: string, change: Partial<Pick<User, 'isActive' | 'systemRole'>>) {
+    return this.userRepository.manager.transaction(async (manager) => {
+      const admins = await manager.find(User, {
+        where: { systemRole: SystemRole.ADMIN, isActive: true },
+        order: { id: 'ASC' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const user = await manager.findOneBy(User, { id: userId });
+      if (!user) throw AppErrors.users.userNotFound();
+
+      Object.assign(user, change);
+      const staysAdmin = user.isActive && user.systemRole === SystemRole.ADMIN;
+      if (!staysAdmin && admins.length === 1 && admins[0].id === userId) {
+        throw AppErrors.users.lastAdmin();
+      }
+      return manager.save(User, user);
+    });
   }
 
   async updatePasswordHash(userId: string, passwordHash: string) {
@@ -213,6 +226,8 @@ export class UsersService {
       return await this.userRepository.save(user);
     } catch (error) {
       if (error instanceof AppException) throw error;
+      if (isDuplicateOf(error, 'email')) throw AppErrors.auth.emailAlreadyExists();
+      if (isDuplicateOf(error, 'username')) throw AppErrors.auth.usernameAlreadyExists();
       throw AppErrors.auth.accountUpdateFailed().causedBy(error);
     }
   }

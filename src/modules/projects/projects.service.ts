@@ -1,3 +1,4 @@
+import { isDuplicateOf } from '../../common/utils/db-error.util';
 import { todayInVietnam } from '../capacity/capacity.math';
 import { containsPattern } from '../../common/utils/like.util';
 import { archivedPermissions } from '../../common/guards/archived-project';
@@ -181,6 +182,7 @@ export class ProjectsService {
         throw error;
       }
 
+      if (isDuplicateOf(error, 'project_key')) throw AppErrors.project.projectKeyAlreadyExists();
       throw AppErrors.project.projectCreationFailed().causedBy(error);
     }
   }

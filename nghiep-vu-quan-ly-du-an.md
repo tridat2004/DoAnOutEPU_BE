@@ -96,7 +96,7 @@ Mọi tài khoản đang hoạt động đều tạo được project mới.
 - Nhập sai mật khẩu 5 lần thì bị chặn 15 phút.
 - Người quên mật khẩu yêu cầu liên kết đặt lại qua email. Liên kết dùng được một lần và hết hạn sau 30 phút. Đặt lại xong thì mọi thiết bị bị đăng xuất.
 - Màn hình quên mật khẩu trả lời giống nhau dù email có tài khoản hay không, để không lộ ai có tài khoản. Mỗi tài khoản nhận tối đa 3 email trong 15 phút.
-- Admin tạo tài khoản, sửa thông tin, khóa hoặc mở khóa, đặt lại mật khẩu, đổi role hệ thống.
+- Admin tạo tài khoản, sửa thông tin, khóa hoặc mở khóa, đặt lại mật khẩu, đổi role hệ thống. Hệ thống luôn giữ lại ít nhất một Admin đang hoạt động.
 
 ### 3.2 Project
 - Tạo, sửa, lưu trữ (archive), xóa mềm và khôi phục.
@@ -113,6 +113,8 @@ Quản lý thêm người đã có tài khoản, hoặc mời người mới qua
 3. Người được mời mở đường dẫn, kiểm tra lại kỹ năng, tạo tài khoản rồi vào project.
 
 Lời mời mất hiệu lực nếu bị thu hồi, project bị lưu trữ hoặc người mời không còn quyền quản lý.
+
+Để tránh gửi mail tràn lan: mỗi email chỉ có một lời mời đang chờ trong một project (muốn gửi lại thì thu hồi lời mời cũ), mỗi người gửi tối đa 20 lời mời và mỗi email nhận tối đa 5 lời mời trong 24 giờ.
 
 Khi thêm thành viên, hệ thống gợi ý tối đa 5 người ngoài project, dựa trên kỹ năng mà các task đang mở cần (80%) và mức rảnh trong thời gian của project (20%).
 

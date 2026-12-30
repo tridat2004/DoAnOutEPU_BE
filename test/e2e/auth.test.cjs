@@ -197,3 +197,34 @@ test('user lists: search is literal, pages are bounded, locked accounts only sho
   assert.equal(page.meta.page, 2);
   for (const bad of ['limit=0', 'limit=101', 'page=0', 'page=x', 'excludeProjectId=x']) await fails(sysadmin.get(`/admin/users?${bad}`), 400);
 });
+
+test('two admins removing each other at once always leave one active admin', async () => {
+  const { sysadmin } = t.as;
+  for (const [path, body, undo] of [['system-role', { systemRole: 'USER' }, { systemRole: 'ADMIN' }], ['status', { isActive: false }, { isActive: true }]]) {
+    const other = await t.newUser();
+    await ok(sysadmin.patch(`/admin/users/${other.me.id}/system-role`, { systemRole: 'ADMIN' }));
+    // Other tests may have made admins; only these two may count.
+    const parked = (await t.db.query("UPDATE users SET is_active=false WHERE system_role='ADMIN' AND is_active AND id<>ALL($1::uuid[]) RETURNING id", [[sysadmin.me.id, other.me.id]]))[0];
+    const [a, b] = await Promise.all([
+      other.patch(`/admin/users/${sysadmin.me.id}/${path}`, body),
+      sysadmin.patch(`/admin/users/${other.me.id}/${path}`, body),
+    ]);
+    const left = await t.db.query("SELECT id FROM users WHERE system_role='ADMIN' AND is_active");
+    // The loser is refused as the last admin, or because it already lost its rights.
+    assert.equal(left.length, 1, `${path}: ${a.status} ${b.status}`);
+    assert.equal([a, b].filter((r) => r.status < 300).length, 1);
+    assert.ok([a, b].every((r) => r.status < 500));
+    await t.db.query("UPDATE users SET system_role='ADMIN', is_active=true WHERE id=$1", [sysadmin.me.id]);
+    await t.db.query("UPDATE users SET system_role='USER', is_active=true WHERE id=$1", [other.me.id]);
+    await t.db.query('UPDATE users SET is_active=true WHERE id=ANY($1::uuid[])', [parked.map((r) => r.id)]);
+    await t.signIn(sysadmin.me.email).then((again) => { t.as.sysadmin = again; });
+  }
+});
+
+test('the same account created several times at once is made once; the rest are told it exists', async () => {
+  const name = t.unique('dup').toLowerCase();
+  const create = (fields) => t.as.sysadmin.post('/admin/users', { email: `${name}@example.test`, userName: name, fullName: 'Dup', password: PASSWORD, ...fields });
+  const codes = (rs) => [rs.filter((r) => r.status === 201).length, [...new Set(rs.filter((r) => r.status !== 201).map((r) => `${r.status} ${r.error}`))]];
+  assert.deepEqual(codes(await Promise.all(Array.from({ length: 5 }, (_, i) => create({ userName: `${name}${i}` })))), [1, ['409 EMAIL_ALREADY_EXISTS']]);
+  assert.deepEqual(codes(await Promise.all(Array.from({ length: 5 }, (_, i) => create({ email: `${name}${i}@example.test`, userName: `${name}x` })))), [1, ['409 USERNAME_ALREADY_EXISTS']]);
+});

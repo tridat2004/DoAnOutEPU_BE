@@ -1,3 +1,4 @@
+import { isDuplicateOf } from '../../common/utils/db-error.util';
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Response } from 'express';
@@ -573,6 +574,8 @@ export class AuthService {
         data: this.sanitizeUser(user),
       });
     } catch (error) {
+      if (isDuplicateOf(error, 'email')) throw AppErrors.auth.emailAlreadyExists();
+      if (isDuplicateOf(error, 'username')) throw AppErrors.auth.usernameAlreadyExists();
       throw AppErrors.auth.accountCreationFailed().causedBy(error);
     }
   }

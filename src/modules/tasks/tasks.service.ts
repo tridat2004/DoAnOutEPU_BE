@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '../../common/utils/db-error.util';
 import { todayInVietnam } from '../capacity/capacity.math';
 import { containsPattern } from '../../common/utils/like.util';
 import { isDoneName } from './done-status';
@@ -1265,6 +1266,7 @@ export class TasksService {
         data: saved,
       });
     } catch (error) {
+      if (isUniqueViolation(error)) throw AppErrors.task.taskTypeAlreadyExists();
       throw AppErrors.task.taskTypeCreationFailed().causedBy(error);
     }
   }
@@ -1297,6 +1299,7 @@ export class TasksService {
         data: saved,
       });
     } catch (error) {
+      if (isUniqueViolation(error)) throw AppErrors.task.taskStatusAlreadyExists();
       throw AppErrors.task.taskStatusCreationFailed().causedBy(error);
     }
   }
@@ -1327,6 +1330,7 @@ export class TasksService {
         data: saved,
       });
     } catch (error) {
+      if (isUniqueViolation(error)) throw AppErrors.task.priorityAlreadyExists();
       throw AppErrors.task.priorityCreationFailed().causedBy(error);
     }
   }

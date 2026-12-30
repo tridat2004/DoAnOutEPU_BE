@@ -788,6 +788,29 @@ export const APP_ERROR_DEFINITIONS = {
       error: 'USER_LOAD_FAILED',
       message: 'Unable to load users',
     },
+    lastAdmin: {
+      statusCode: HttpStatus.CONFLICT,
+      error: 'LAST_ADMIN',
+      message: 'This is the only active admin left. Make someone else an admin first.',
+    },
+  },
+  invitation: {
+    alreadyPending: {
+      statusCode: HttpStatus.CONFLICT,
+      error: 'INVITATION_ALREADY_PENDING',
+      message:
+        'This email already has a pending invitation to this project. Revoke it first to send a new one.',
+    },
+    dailyLimit: {
+      statusCode: HttpStatus.TOO_MANY_REQUESTS,
+      error: 'INVITATION_DAILY_LIMIT',
+      message: 'You have reached the daily limit of invitations. Try again tomorrow.',
+    },
+    recipientDailyLimit: {
+      statusCode: HttpStatus.TOO_MANY_REQUESTS,
+      error: 'INVITATION_RECIPIENT_LIMIT',
+      message: 'This email has been invited too many times today. Try again tomorrow.',
+    },
   },
   roles: {
     roleLoadFailed: {
@@ -1069,6 +1092,13 @@ export const AppErrors = {
   users: {
     userNotFound: () => new AppException(APP_ERROR_DEFINITIONS.users.userNotFound),
     userLoadFailed: () => new AppException(APP_ERROR_DEFINITIONS.users.userLoadFailed),
+    lastAdmin: () => new AppException(APP_ERROR_DEFINITIONS.users.lastAdmin),
+  },
+  invitation: {
+    alreadyPending: () => new AppException(APP_ERROR_DEFINITIONS.invitation.alreadyPending),
+    dailyLimit: () => new AppException(APP_ERROR_DEFINITIONS.invitation.dailyLimit),
+    recipientDailyLimit: () =>
+      new AppException(APP_ERROR_DEFINITIONS.invitation.recipientDailyLimit),
   },
   roles: {
     roleLoadFailed: () => new AppException(APP_ERROR_DEFINITIONS.roles.roleLoadFailed),

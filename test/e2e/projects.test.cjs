@@ -273,3 +273,28 @@ test('the project list shows task progress to members and system admins', async 
     assert.deepEqual(await find(empty), { total: 0, done: 0, overdue: 0 });
   }
 });
+
+test('the same thing created several times at once is made once; the rest get 409, not 500', async () => {
+  const p = await t.newProject();
+  const { padmin, sysadmin } = t.as;
+  const user = await t.newUser();
+  const board = `${p.url}/boards/${p.board.id}`;
+  const key = t.unique('K').toUpperCase().slice(0, 10);
+  const code = t.unique('code').toLowerCase();
+  const extra = [await ok(padmin.post(`${p.url}/boards`, { name: 'Rename 1' })), await ok(padmin.post(`${p.url}/boards`, { name: 'Rename 2' }))];
+  const cases = {
+    PROJECT_KEY_ALREADY_EXISTS: () => padmin.post('/projects', { name: 'Same', projectKey: key }),
+    PROJECT_MEMBER_ALREADY_EXISTS: () => padmin.post(`${p.url}/members`, { userId: user.me.id, roleId: t.roles.member }),
+    BOARD_ALREADY_EXISTS: () => padmin.post(`${p.url}/boards`, { name: 'Second' }),
+    BOARD_COLUMN_ALREADY_EXISTS: () => padmin.post(`${board}/columns`, { name: 'QA' }),
+    TASK_TYPE_ALREADY_EXISTS: () => sysadmin.post('/task-meta/types', { code, name: 'T' }),
+  };
+  for (const [error, run] of Object.entries(cases)) {
+    const results = await Promise.all(Array.from({ length: 5 }, run));
+    assert.deepEqual(results.map((r) => r.status).sort(), [201, 409, 409, 409, 409], error);
+    for (const r of results.filter((r) => r.status === 409)) assert.equal(r.error, error);
+  }
+  const renamed = await Promise.all(extra.map((b) => padmin.patch(`${p.url}/boards/${(b.board ?? b).id}`, { name: 'Same name' })));
+  assert.deepEqual(renamed.map((r) => r.status).sort(), [200, 409]);
+  assert.equal(renamed.find((r) => r.status === 409).error, 'BOARD_ALREADY_EXISTS');
+});
